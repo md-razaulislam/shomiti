@@ -1980,7 +1980,8 @@ async function submitFounders(form){
 }
 function fundForm(){
   var st=S.settings,n=S.members.filter(function(m){return m.founder}).length;
-  return '<h2>প্রতিষ্ঠাতা জমা রেকর্ড করুন</h2><p class="sub" style="margin:-6px 0 12px">'+bn(n)+' জন প্রতিষ্ঠাতার প্রত্যেকের জন্য প্রতি মাসের জমা তৈরি হবে। যে মাসে আগে থেকে লেখা আছে সেই মাস বাদ যাবে।</p><form data-form="fund" novalidate>'+
+  return '<h2>প্রতিষ্ঠাতা জমা রেকর্ড করুন</h2><p class="sub" style="margin:-6px 0 12px">যে প্রতিষ্ঠাতার টাকা জমা হচ্ছে তাঁকে বাছুন। যে মাসে আগে থেকে লেখা আছে সেই মাস বাদ যাবে।</p><form data-form="fund" novalidate>'+
+    '<div class="field"><label for="fu-founder">কোন প্রতিষ্ঠাতা <span class="req">*</span></label><select id="fu-founder" name="founder">'+(n?S.members.filter(function(m){return m.founder}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'}).join(''):'<option value="">— আগে প্রতিষ্ঠাতা যোগ করুন —</option>')+'</select></div>'+
     '<div class="field"><label for="fu-amount">প্রতি মাসে জমা (টাকা) <span class="req">*</span></label><input id="fu-amount" name="amount" type="text" inputmode="decimal" value="'+esc(st.founderAmount||1000)+'"></div>'+
     '<div class="fgrid"><div class="field"><label for="fu-from">শুরুর মাস <span class="req">*</span></label><input id="fu-from" name="from" type="month" value="'+esc(st.founderFrom||'')+'"></div>'+
     '<div class="field"><label for="fu-to">শেষ মাস <span class="req">*</span></label><input id="fu-to" name="to" type="month" value="'+esc(st.founderTo||thisMonth())+'"></div></div>'+
@@ -1989,8 +1990,9 @@ function fundForm(){
 }
 async function submitFund(form){
   var f=form.elements,amount=num(f.amount.value),from=f.from.value,to=f.to.value;
-  var founders=S.members.filter(function(m){return m.founder});
-  if(!founders.length){toast('আগে ＋ প্রতিষ্ঠাতা যোগ করুন','err');return}
+  var fid=f.founder?f.founder.value:'';
+  var founders=S.members.filter(function(m){return m.founder&&m.id===fid});
+  if(!founders.length){toast('কোন প্রতিষ্ঠাতার জমা তা বাছুন','err');return}
   if(!(amount>0)){toast('টাকার সঠিক পরিমাণ লিখুন','err');return}
   if(!from||!to||from>to){toast('শুরু ও শেষ মাস ঠিকভাবে দিন','err');return}
   var months=[],ym=from;while(ym<=to&&months.length<=60){months.push(ym);ym=addMonths(ym,1)}
