@@ -3307,13 +3307,16 @@ function dcRange(k){var e=document.getElementById('dp-'+k),v=e?e.value:'all',t=t
   if(v==='year')return {from:y+'-01-01',to:y+'-12-31'};if(v==='lasty'){var z=String(+y-1);return {from:z+'-01-01',to:z+'-12-31'}}
   if(v==='custom'){var a=document.getElementById('dpf-'+k),b=document.getElementById('dpt-'+k);return {from:a&&a.value||'',to:b&&b.value||''}}
   return {}}
-function dcItem(v,k,m,sub,i){return '<div class="dci" data-v="'+esc(v)+'" data-k="'+k+'" style="animation-delay:'+(i*80)+'ms">'+rpAv(m,36,44,6)+'<span><b>'+esc(m.name||'')+'</b><small>'+esc(sub)+'</small></span></div>'}
+function dcItem(v,k,m,sub,i,old){return '<div class="dci" data-v="'+esc(v)+'" data-k="'+k+'" style="'+(old?'opacity:1;animation:none':'animation-delay:'+(i*80)+'ms')+'">'+rpAv(m,36,44,6)+'<span><b>'+esc(m.name||'')+'</b><small>'+esc(sub)+'</small></span></div>'}
 function dcShow(inp){var k=inp.dataset.k,box=document.getElementById('dcl-'+k),q=inp.value.trim(),L,h='';if(!box)return;
-  if(DC_L.indexOf(k)>=0){L=S.loans.filter(function(l){var m=MM[l.memberId];return m&&(!q||rpMatch(rpHay(m),q))}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).slice(0,10);
-   h=L.map(function(l,i){var m=MM[l.memberId];return dcItem(l.id,k,m,'ঋণ '+money(l.amount)+(m.phone?' · '+m.phone:''),i)}).join('')}
-  else{L=S.members.filter(function(m){return !q||rpMatch(rpHay(m),q)}).sort(byName).slice(0,10);
-   h=L.map(function(m,i){return dcItem(m.id,k,m,[m.phone,m.nid?'NID '+rpMask(m.nid):''].filter(Boolean).join(' · '),i)}).join('')}
-  box.innerHTML=h||'<div class="dce">কেউ পাওয়া যায়নি</div>';box.hidden=false}
+  if(!q){box.innerHTML='';box.__ids={};box.hidden=true;return}
+  var prev=box.__ids||{},cur={},n=0;
+  function mk(id,m,sub){var old=!!prev[id];cur[id]=1;return dcItem(id,k,m,sub,old?0:n++,old)}
+  if(DC_L.indexOf(k)>=0){L=S.loans.filter(function(l){var m=MM[l.memberId];return m&&rpMatch(rpHay(m),q)}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).slice(0,10);
+   h=L.map(function(l){var m=MM[l.memberId];return mk(l.id,m,'ঋণ '+money(l.amount)+(m.phone?' · '+m.phone:''))}).join('')}
+  else{L=S.members.filter(function(m){return rpMatch(rpHay(m),q)}).sort(byName).slice(0,10);
+   h=L.map(function(m){return mk(m.id,m,[m.phone,m.nid?'NID '+rpMask(m.nid):''].filter(Boolean).join(' · '))}).join('')}
+  box.__ids=cur;box.innerHTML=h||'<div class="dce">কেউ পাওয়া যায়নি</div>';box.hidden=false}
 function rcptRebuild(){var sel=document.getElementById('dc-rcpt');if(!sel)return;var qe=document.getElementById('dc-rcpt-q'),q=qe?qe.value.trim():'',r=dcRange('rcpt'),me=document.getElementById('dc-rcpt-m'),ym=me?me.value:'';
   var l=sortedTxns().filter(function(t){var d=t.date||'';if(r.from&&d<r.from)return false;if(r.to&&d>r.to)return false;if(ym&&d.slice(0,7)!==ym)return false;if(q){var m=MM[t.memberId];if(!m||!rpMatch(rpHay(m),q))return false}return true});
   var lim=(q||r.from||r.to||ym)?400:60;
