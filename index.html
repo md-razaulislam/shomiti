@@ -3050,8 +3050,8 @@ var DOCS={
   return ['id-card'+(list.length===1?'-'+String(list[0].memberNo||String(list[0].id).slice(-5)).replace(/[^\w\-]/g,''):'')+'.html','<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>আইডি কার্ড</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap"><style>'+css+'</style></head><body><div class="bar"><button onclick="window.print()">প্রিন্ট / PDF করুন</button></div>'+cards+FITJS+'</body></html>']},
  form:function(id){var m=MM[id];if(!m)return;var o=dOrg();return ['membership-form.html',dPage('সদস্যপদ আবেদন ফরম','<div class="ph">'+(okPhoto(m.photo)?'<img src="'+m.photo+'" alt="" style="width:100%;height:100%;object-fit:cover">':'ছবি')+'</div><p>আমি '+esc(m.name)+', সমিতির সদস্য হওয়ার জন্য আবেদন করছি। আমি সমিতির সকল নিয়মাবলি মেনে চলব এবং নিচের তথ্য সত্য বলে ঘোষণা করছি।</p>'+dKv(pfRows(m))+dSign(['সদস্যের স্বাক্ষর','নমিনির স্বাক্ষর',o.ca,o.pr],m.sig),'MF-'+String(m.id).slice(-5).toUpperCase())]},
  stmt:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=overdue(m);
-  var list=S.txns.filter(function(t){return t.memberId===id&&t.type!=='founder'}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
-  return ['statement-'+id.slice(-5)+'.html',dPage('সদস্যের হিসাব বিবরণী',dKv([['নাম',m.name],['মোবাইল',m.phone],['মোট জমা',money(s.saved)],['সঞ্চয় ফেরত',money(s.withdrawn)],['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ নিয়েছেন',money(s.taken)],['ঋণ বাকি',money(s.taken-s.repaid)],['কিস্তি বকেয়া',od?money(od.due):'']])+'<h3>লেনদেনের তালিকা</h3>'+(list.length?dTbl(['তারিখ','খাত ও বিবরণ','জমা','বাহির'],list.map(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};return [dateLabel(t.date),esc(T.label+(t.note?' · '+t.note:'')),T.dir>0?money(t.amount):'',T.dir<0?money(t.amount):'']}),[2,3]):'<p>কোনো লেনদেন নেই।</p>')+dSign([o_().ca,o_().pr]))]},
+  var R0=S.dcR||{},list=S.txns.filter(function(t){var d=t.date||'';return t.memberId===id&&t.type!=='founder'&&(!R0.from||d>=R0.from)&&(!R0.to||d<=R0.to)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
+  return ['statement-'+id.slice(-5)+'.html',dPage('সদস্যের হিসাব বিবরণী',dKv([['নাম',m.name],['মোবাইল',m.phone],['মোট জমা',money(s.saved)],['সঞ্চয় ফেরত',money(s.withdrawn)],['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ নিয়েছেন',money(s.taken)],['ঋণ বাকি',money(s.taken-s.repaid)],['কিস্তি বকেয়া',od?money(od.due):'']].concat(R0.from||R0.to?[['তালিকার সময়কাল',(R0.from?dateLabel(R0.from):'শুরু থেকে')+' — '+(R0.to?dateLabel(R0.to):'আজ পর্যন্ত')]]:[]))+'<h3>লেনদেনের তালিকা</h3>'+(list.length?dTbl(['তারিখ','খাত ও বিবরণ','জমা','বাহির'],list.map(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};return [dateLabel(t.date),esc(T.label+(t.note?' · '+t.note:'')),T.dir>0?money(t.amount):'',T.dir<0?money(t.amount):'']}),[2,3]):'<p>কোনো লেনদেন নেই।</p>')+dSign([o_().ca,o_().pr]))]},
  nodue:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=overdue(m);
   if(s.taken-s.repaid>0||(od&&od.due>0))throw new Error('এখনো ঋণ বা কিস্তি বাকি আছে, তাই সনদ হবে না');
   return ['no-due-'+id.slice(-5)+'.html',dPage('বকেয়াহীন সনদ','<p style="margin:18px 0">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+(m.addr?', ঠিকানা: '+esc(m.addr):'')+', আমাদের সমিতির একজন সদস্য। আজ '+dateLabel(todayStr())+' তারিখ পর্যন্ত তাঁর নামে সমিতির কোনো ঋণ বা মাসিক কিস্তি বকেয়া নেই।</p>'+dKv([['মোট জমা',money(s.saved)],['মোট ঋণ গ্রহণ',money(s.taken)],['ঋণ বাকি',money(0)]])+dSign([o_().ca,o_().pr]),'ND-'+id.slice(-5).toUpperCase())]},
@@ -3112,19 +3112,35 @@ async function ekPassPdf(html){
  var doc=new DOMParser().parseFromString(html,'text/html'),st=doc.querySelector('style'),pgs=doc.querySelectorAll('.pg');
  if(!pgs.length)throw new Error('পাতা পাওয়া যায়নি');
  var css=((st&&st.textContent)||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'\n.pg{margin:0!important;box-shadow:none!important}.ekroot{font-family:"Hind Siliguri","Noto Sans Bengali","Noto Sans","Nirmala UI",Vrinda,Nikosh,sans-serif;color:#14231E;background:#fff;width:105mm;height:148mm;overflow:hidden}';
- var W=105/25.4*96,H=148/25.4*96,SC=5,ser=new XMLSerializer(),out=[],k;
+ var W=105/25.4*96,H=148/25.4*96,SC=8,ser=new XMLSerializer(),out=[],k;
  for(k=0;k<pgs.length;k++){
   var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'"><div xmlns="http://www.w3.org/1999/xhtml" class="ekroot"><style>'+css+'</style>'+ser.serializeToString(pgs[k])+'</div></foreignObject></svg>';
   var im=await new Promise(function(res,rej){var x=new Image();x.onload=function(){res(x)};x.onerror=function(){rej(new Error('পাতা আঁকা যায়নি'))};x.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-  var cv=document.createElement('canvas');cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
-  var u=cv.toDataURL('image/jpeg',.92),bin=atob(u.split(',')[1]),b=new Uint8Array(bin.length),q;for(q=0;q<bin.length;q++)b[q]=bin.charCodeAt(q);
-  out.push({b:b,w:cv.width,h:cv.height});cv.width=cv.height=0;
-  if(k%2)await new Promise(function(r){setTimeout(r,0)})}
- return ekMakePdf(out,105,148)}
+  out.push(await ekStrips(W,H,SC,function(cx,SK){cx.drawImage(im,0,0,Math.round(W*SK),Math.round(H*SK))},'#fff',105,148))}
+ return ekMakePdf2(out,105,148)}
 /* ---------- যেকোনো HTML নথি → সরাসরি A4 PDF (কোনো লাইব্রেরি/ইন্টারনেট ছাড়া) ---------- */
 var EK_FONT='"Noto Sans Bengali","Noto Sans","Nirmala UI",Vrinda,Nikosh,sans-serif';
 function ekCssFor(css,to){return String(css).replace(/["']Hind Siliguri["']/g,'"Noto Sans Bengali"').replace(/:root/g,to).replace(/(^|[,{}\s>+~])(html|body)(?![\w-])/g,function(m,a){return a+to})}
 /* ---------- আইডি কার্ড PDF: প্রতিটি কার্ড-জোড়া আলাদা করে ~৬০০ ডিপিআই ছবিতে (জুম করলেও ফাটে না) ---------- */
+/* ---------- আল্ট্রা HD: লসলেস (Flate) + স্ট্রিপ-রেন্ডার — জুম করলেও লেখা ঝকঝকে ---------- */
+async function ekPack(cv){
+ var w=cv.width,h=cv.height,fl=null;
+ try{if(typeof CompressionStream==='function'){var d=cv.getContext('2d').getImageData(0,0,w,h).data,rgb=new Uint8Array(w*h*3),i,j=0;
+  for(i=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2]}
+  var cs=new CompressionStream('deflate'),wr=cs.writable.getWriter();wr.write(rgb).catch(function(){});wr.close().catch(function(){});
+  fl=new Uint8Array(await new Response(cs.readable).arrayBuffer())}}catch(e){fl=null}
+ if(fl&&fl.length<=w*h*.5)return {b:fl,f:'F'};
+ var u=cv.toDataURL('image/jpeg',.98),bin=atob(u.split(',')[1]),b=new Uint8Array(bin.length),q;for(q=0;q<bin.length;q++)b[q]=bin.charCodeAt(q);
+ if(fl&&fl.length<b.length)return {b:fl,f:'F'};
+ return {b:b,f:'D'}}
+async function ekStrips(W,H,SC,paint,bg,wmm,hmm){
+ var Wd=Math.round(W*SC),Hd=Math.round(H*SC),hp=Math.max(64,Math.floor(5500000/Wd)),OV=2,out=[],y0=0;
+ while(y0<Hd){var h=Math.min(hp,Hd-y0),top=y0>0?y0-OV:0,ch=y0+h-top,cv=document.createElement('canvas');cv.width=Wd;cv.height=ch;
+  var cx=cv.getContext('2d');cx.fillStyle=bg||'#fff';cx.fillRect(0,0,Wd,ch);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+  cx.save();cx.translate(0,-top);paint(cx,SC);cx.restore();
+  var p=await ekPack(cv);out.push({b:p.b,f:p.f,w:Wd,h:ch,x:0,y:top/Hd*hmm,mw:wmm,mh:ch/Hd*hmm});
+  cv.width=cv.height=0;y0+=h;await new Promise(function(r){setTimeout(r,0)})}
+ return out}
 function ekMakePdf2(pages,wmm,hmm){var enc=new TextEncoder(),ch=[],off=0,xr=[],pw=wmm*72/25.4,ph=hmm*72/25.4,id=2,plan=[],k;
  function put(x){var b=typeof x==='string'?enc.encode(x):x;ch.push(b);off+=b.length}
  function ob(n,body){xr[n]=off;put(n+' 0 obj\n'+body+'\nendobj\n')}
@@ -3135,7 +3151,7 @@ function ekMakePdf2(pages,wmm,hmm){var enc=new TextEncoder(),ch=[],off=0,xr=[],p
  pages.forEach(function(P,i){var o=plan[i],xo=[],cs=[];
   P.forEach(function(im,j){var mw=im.mw*72/25.4,mh=im.mh*72/25.4,x=im.x*72/25.4,y=ph-im.y*72/25.4-mh;
    xo.push('/Im'+j+' '+o.ims[j]+' 0 R');cs.push('q '+mw.toFixed(2)+' 0 0 '+mh.toFixed(2)+' '+x.toFixed(2)+' '+y.toFixed(2)+' cm /Im'+j+' Do Q');
-   xr[o.ims[j]]=off;put(o.ims[j]+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+im.w+'/Height '+im.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+im.b.length+'>>\nstream\n');put(im.b);put('\nendstream\nendobj\n')});
+   xr[o.ims[j]]=off;put(o.ims[j]+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+im.w+'/Height '+im.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/'+(im.f==='F'?'FlateDecode':'DCTDecode')+'/Length '+im.b.length+'>>\nstream\n');put(im.b);put('\nendstream\nendobj\n')});
   var c=cs.join('\n');
   ob(o.pg,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw.toFixed(2)+' '+ph.toFixed(2)+']/Resources<</XObject<<'+xo.join(' ')+'>>>>/Contents '+o.ct+' 0 R>>');
   ob(o.ct,'<</Length '+c.length+'>>\nstream\n'+c+'\nendstream')});
@@ -3162,7 +3178,7 @@ async function ekIdPdf(html){
     svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+inner+'</foreignObject></svg>';
    var im=await new Promise(function(res,rej){var x=new Image();x.onload=function(){res(x)};x.onerror=function(){rej(new Error('কার্ড আঁকা যায়নি'))};x.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
    var cv=document.createElement('canvas');cv.width=Math.round(W*SC);cv.height=Math.round(H*SC);var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.imageSmoothingQuality='high';cx.drawImage(im,0,0,cv.width,cv.height);
-   var u=cv.toDataURL('image/jpeg',.93),bin=atob(u.split(',')[1]),b=new Uint8Array(bin.length),q;for(q=0;q<bin.length;q++)b[q]=bin.charCodeAt(q);
+   var u=cv.toDataURL('image/jpeg',.98),bin=atob(u.split(',')[1]),b=new Uint8Array(bin.length),q;for(q=0;q<bin.length;q++)b[q]=bin.charCodeAt(q);
    items.push({b:b,w:cv.width,h:cv.height,mw:W*MM2,mh:H*MM2});cv.width=cv.height=0;await wait(0)}
   var pages=[],cur=[],y=8,i2;
   items.forEach(function(it){if(cur.length&&y+it.mh>297-6){pages.push(cur);cur=[];y=8}
@@ -3195,16 +3211,17 @@ async function ekDocPdf(html,imgFmt){
   (function(){var lc=cuts[cuts.length-2];if(cuts.length>2&&!boxes.some(function(b){return b[0]>=lc-1&&b[1]-b[0]>2}))cuts.splice(cuts.length-2,1)})();
   var cssS=ekCssFor(css,'.ekroot').replace(/&/g,'&amp;').replace(/</g,'&lt;'),
    inner='<div xmlns="http://www.w3.org/1999/xhtml" class="ekroot"><style>.ekroot{display:block;box-sizing:border-box;background:#fff;color:#14231E;font-family:'+EK_FONT+'}'+cssS+'\n.ekroot{width:'+W+'px!important;margin:0!important}</style>'+bodyX+'</div>',
-   eIn=encodeURIComponent(inner),SC=4,out=[],k;
+   eIn=encodeURIComponent(inner),SC=4,out=[],k,pgs=[],NPG=cuts.length-1,QSC=Math.max(3,Math.min(NPG<=8?6:NPG<=20?5:4,Math.floor(12000/W)));
   for(k=0;k+1<cuts.length;k++){var y0=cuts[k],hs=Math.max(1,cuts[k+1]-y0),
     head='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+hs+'"><foreignObject x="0" y="'+(-y0)+'" width="'+W+'" height="'+Hc+'">',
     url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(head)+eIn+encodeURIComponent('</foreignObject></svg>');
    var im=await new Promise(function(res,rej){var x=new Image();x.onload=function(){res(x)};x.onerror=function(){rej(new Error('পাতা আঁকা যায়নি'))};x.src=url});
    var ho=(k>0&&hb)?hb:0,himg=null;if(ho){himg=await new Promise(function(res,rej){var x2=new Image();x2.onload=function(){res(x2)};x2.onerror=function(){rej(new Error('পাতা আঁকা যায়নি'))};x2.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+hb+'"><foreignObject x="0" y="0" width="'+W+'" height="'+Hc+'">')+eIn+encodeURIComponent('</foreignObject></svg>')})}
+   if(!imgFmt){pgs.push(await ekStrips(W,Ph,QSC,function(cx,SK){cx.drawImage(im,0,Math.round((m+ho)*SK),Math.round(W*SK),Math.round(hs*SK));if(ho)cx.drawImage(himg,0,Math.round(m*SK),Math.round(W*SK),Math.round(hb*SK))},bg,210,297));continue}
    var Ht=imgFmt?hs+2*m+ho:Ph,SK=Math.max(1,Math.min(SC,Math.sqrt(15500000/(W*Ht)),16000/Ht,16000/W)),cv=document.createElement('canvas');cv.width=Math.round(W*SK);cv.height=Math.round(Ht*SK);var cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.fillStyle=bg;cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,Math.round((m+ho)*SK),Math.round(W*SK),Math.round(hs*SK));if(ho)cx.drawImage(himg,0,Math.round(m*SK),Math.round(W*SK),Math.round(hb*SK));
    var u=imgFmt==='png'?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',imgFmt?.97:.95),bin=atob(u.split(',')[1]),b=new Uint8Array(bin.length),z;for(z=0;z<bin.length;z++)b[z]=bin.charCodeAt(z);
    out.push({b:b,w:cv.width,h:cv.height});cv.width=cv.height=0;await wait(0)}
-  return imgFmt?out.map(function(o){return o.b}):ekMakePdf(out,210,297)
+  return imgFmt?out.map(function(o){return o.b}):ekMakePdf2(pgs,210,297)
  }finally{host.remove()}}
 async function dlSave(o){var f=String(o&&o.filename||'');
  if(/\.html$/i.test(f)&&typeof o.data==='string'&&/^\s*<!doctype html/i.test(o.data)){
@@ -3264,8 +3281,8 @@ S.idSel={};S.idQ='';
 function idPickerHtml(){
   var q=String(S.idQ||'').trim().toLowerCase(),all=S.members.slice().sort(byName),n=Object.keys(S.idSel).filter(function(k){return S.idSel[k]}).length;
   var list=all.filter(function(m){return !q||rpMatch(rpHay(m),q)});
-  return '<h2>🆔 আইডি কার্ড বেছে নিন</h2><p class="sub" style="margin:-6px 0 10px">যাঁদের কার্ড লাগবে শুধু তাঁদের টিক দিন। একটাও না বাছলে কিছু নামবে না।</p><div class="field"><input id="idq" type="search" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন" value="'+esc(S.idQ||'')+'"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" data-act="id-sel-vis">দেখানো সবাইকে বাছুন</button><button type="button" class="btn ghost sm" data-act="id-sel-none">সব বাদ দিন</button></div><div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">'+
-    (list.length?list.map(function(m){return '<label style="display:flex;gap:10px;align-items:center;font-weight:500;padding:7px 0;margin:0"><input type="checkbox" data-idsel="'+esc(m.id)+'" style="width:auto"'+(S.idSel[m.id]?' checked':'')+'> <span>'+esc(m.name)+(m.founder?' <span class="pill warn">প্রতিষ্ঠাতা</span>':'')+(m.active===false?' <span class="pill mute">নিষ্ক্রিয়</span>':'')+'</span></label>'}).join(''):'<p class="muted">কেউ পাওয়া যায়নি।</p>')+
+  return '<h2>🆔 আইডি কার্ড বেছে নিন</h2><p class="sub" style="margin:-6px 0 10px">যাঁদের কার্ড লাগবে শুধু তাঁদের টিক দিন। একটাও না বাছলে কিছু নামবে না।</p><div class="field"><input id="idq" type="search" placeholder="🔍 নাম, মোবাইল বা এনআইডি দিয়ে খুঁজুন" value="'+esc(S.idQ||'')+'"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="btn ghost sm" data-act="id-sel-vis">দেখানো সবাইকে বাছুন</button><button type="button" class="btn ghost sm" data-act="id-sel-none">সব বাদ দিন</button></div><div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">'+
+    (list.length?list.map(function(m){return '<label style="display:flex;gap:10px;align-items:center;font-weight:500;padding:7px 0;margin:0"><input type="checkbox" data-idsel="'+esc(m.id)+'" style="width:auto"'+(S.idSel[m.id]?' checked':'')+'> '+rpAv(m,34,42,6)+'<span>'+esc(m.name)+(m.phone?'<small style="display:block;color:#58675F;font-weight:400">'+esc(m.phone)+'</small>':'')+(m.founder?' <span class="pill warn">প্রতিষ্ঠাতা</span>':'')+(m.active===false?' <span class="pill mute">নিষ্ক্রিয়</span>':'')+'</span></label>'}).join(''):'<p class="muted">কেউ পাওয়া যায়নি।</p>')+
     '</div><div class="btns" style="margin-top:12px"><button type="button" class="btn ghost" data-act="close-modal">বাতিল</button><button type="button" class="btn" data-act="id-sel-go" id="id-go"'+(n?'':' disabled')+'>⬇️ বাছা '+bn(n)+' জনের কার্ড নামান</button></div>';
 }
 function openIdPicker(){if(!S.canWrite||!downloads){toast('এই ভিউতে ডাউনলোড চালু নেই','err');return}S.idFmt=dfGet('idc');S.idSel={};S.idQ='';openModal(idPickerHtml())}
@@ -3277,8 +3294,42 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   else if(a==='id-sel-vis'){var q=String(S.idQ||'').trim().toLowerCase();S.members.forEach(function(m){if(!q||rpMatch(rpHay(m),q))S.idSel[m.id]=true});$('#panel').innerHTML=idPickerHtml()}
   else if(a==='id-sel-go'){var ids=Object.keys(S.idSel).filter(function(k){return S.idSel[k]&&MM[k]});if(!ids.length){toast('কাউকে বাছা হয়নি','err');return}closeModal();docRun('idc',ids,S.idFmt)}
 });
+
+/* ---------- ডকুমেন্ট: লাইভ সার্চ (নাম / মোবাইল / এনআইডি) + সময়কাল ---------- */
+var DC_M=['idc','form','stmt','nodue','cert','notice','wd','left'],DC_L=['loan','clr'],DC_P=['rcpt','stmt'];
+(function(){var st=document.createElement('style');st.textContent='@keyframes dcIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}.dcl{position:absolute;left:0;right:0;top:100%;z-index:40;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:320px;overflow:auto}.dci{display:flex;gap:10px;align-items:center;padding:8px 10px;cursor:pointer;opacity:0;animation:dcIn .32s ease forwards;border-bottom:1px solid #eef2f0}.dci:hover,.dci:active{background:#E8F3F0}.dci b{display:block;font-size:15px;color:#14231E}.dci small{color:#58675F}.dce{padding:12px;color:#58675F}';document.head.appendChild(st)})();
+function dcBox(k){return '<div class="dcs" style="flex:1 1 100%;position:relative"><input type="search" class="dcq" data-k="'+k+'" id="dc-'+k+'-q" placeholder="🔍 নাম, মোবাইল নম্বর বা এনআইডি লিখুন…" autocomplete="off"><div class="dcl" id="dcl-'+k+'" hidden></div></div>'}
+function dcPer(k){return '<div style="flex:1 1 100%;display:flex;gap:8px;flex-wrap:wrap"><select id="dp-'+k+'" class="dcp" data-k="'+k+'" style="flex:1;min-width:150px" aria-label="সময়কাল"><option value="all">📆 সব সময়</option><option value="today">আজ</option><option value="month">এই মাস</option><option value="lastm">গত মাস</option><option value="year">এই বছর</option><option value="lasty">গত বছর</option><option value="custom">নিজে বাছুন (যেকোনো দিন/মাস/বছর)</option></select><span id="dpc-'+k+'" hidden style="flex:1 1 100%;display:none;gap:8px"><input type="date" id="dpf-'+k+'" class="dcp" data-k="'+k+'" style="flex:1;min-width:130px" aria-label="শুরুর তারিখ"><input type="date" id="dpt-'+k+'" class="dcp" data-k="'+k+'" style="flex:1;min-width:130px" aria-label="শেষ তারিখ"></span></div>'}
+function dcX(k){return (DC_M.indexOf(k)>=0||DC_L.indexOf(k)>=0||k==='rcpt'?dcBox(k):'')+(DC_P.indexOf(k)>=0?dcPer(k):'')}
+function dcRange(k){var e=document.getElementById('dp-'+k),v=e?e.value:'all',t=todayStr(),y=t.slice(0,4),ym=thisMonth(),d=new Date();
+  function pm(n){var x=new Date(d.getFullYear(),d.getMonth()+n,1);return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)}
+  if(v==='today')return {from:t,to:t};if(v==='month')return {from:ym+'-01',to:ym+'-31'};if(v==='lastm'){var l=pm(-1);return {from:l+'-01',to:l+'-31'}}
+  if(v==='year')return {from:y+'-01-01',to:y+'-12-31'};if(v==='lasty'){var z=String(+y-1);return {from:z+'-01-01',to:z+'-12-31'}}
+  if(v==='custom'){var a=document.getElementById('dpf-'+k),b=document.getElementById('dpt-'+k);return {from:a&&a.value||'',to:b&&b.value||''}}
+  return {}}
+function dcItem(v,k,m,sub,i){return '<div class="dci" data-v="'+esc(v)+'" data-k="'+k+'" style="animation-delay:'+(i*80)+'ms">'+rpAv(m,36,44,6)+'<span><b>'+esc(m.name||'')+'</b><small>'+esc(sub)+'</small></span></div>'}
+function dcShow(inp){var k=inp.dataset.k,box=document.getElementById('dcl-'+k),q=inp.value.trim(),L,h='';if(!box)return;
+  if(DC_L.indexOf(k)>=0){L=S.loans.filter(function(l){var m=MM[l.memberId];return m&&(!q||rpMatch(rpHay(m),q))}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).slice(0,10);
+   h=L.map(function(l,i){var m=MM[l.memberId];return dcItem(l.id,k,m,'ঋণ '+money(l.amount)+(m.phone?' · '+m.phone:''),i)}).join('')}
+  else{L=S.members.filter(function(m){return !q||rpMatch(rpHay(m),q)}).sort(byName).slice(0,10);
+   h=L.map(function(m,i){return dcItem(m.id,k,m,[m.phone,m.nid?'NID '+rpMask(m.nid):''].filter(Boolean).join(' · '),i)}).join('')}
+  box.innerHTML=h||'<div class="dce">কেউ পাওয়া যায়নি</div>';box.hidden=false}
+function rcptRebuild(){var sel=document.getElementById('dc-rcpt');if(!sel)return;var qe=document.getElementById('dc-rcpt-q'),q=qe?qe.value.trim():'',r=dcRange('rcpt'),me=document.getElementById('dc-rcpt-m'),ym=me?me.value:'';
+  var l=sortedTxns().filter(function(t){var d=t.date||'';if(r.from&&d<r.from)return false;if(r.to&&d>r.to)return false;if(ym&&d.slice(0,7)!==ym)return false;if(q){var m=MM[t.memberId];if(!m||!rpMatch(rpHay(m),q))return false}return true});
+  var lim=(q||r.from||r.to||ym)?400:60;
+  sel.innerHTML='<option value="">— লেনদেন বাছুন ('+bn(l.length)+'টি পাওয়া গেছে) —</option>'+l.slice(0,lim).map(function(t){return '<option value="'+esc(t.id)+'">'+dateLabel(t.date)+' · '+esc((TYPES[t.type]||{}).label||t.type)+(t.memberId?' · '+esc(mName(t.memberId)):'')+' · '+money(t.amount)+'</option>'}).join('')}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('dcq')){dcShow(t);if(t.dataset.k==='rcpt')rcptRebuild()}});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('dcq'))dcShow(t)});
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('dcp'))return;var k=t.dataset.k,c=document.getElementById('dpc-'+k),pv=document.getElementById('dp-'+k);
+  if(c){var on=pv&&pv.value==='custom';c.hidden=!on;c.style.display=on?'flex':'none'}if(k==='rcpt')rcptRebuild()});
+document.addEventListener('click',function(e){var it=e.target.closest&&e.target.closest('.dci');
+  if(it){var k=it.dataset.k,v=it.dataset.v,sel=document.getElementById('dc-'+k),inp=document.getElementById('dc-'+k+'-q'),box=document.getElementById('dcl-'+k);
+   if(k==='rcpt'){if(inp)inp.value=(MM[v]||{}).name||'';rcptRebuild()}
+   else{if(sel)sel.value=v;var m=MM[v]||MM[((S.loans.filter(function(l){return l.id===v})[0])||{}).memberId]||{};if(inp)inp.value=m.name||''}
+   if(box)box.hidden=true;toast('বাছা হয়েছে: '+((inp&&inp.value)||''));return}
+  document.querySelectorAll('.dcl').forEach(function(b){if(!b.contains(e.target)&&e.target.id!==b.id.replace('dcl-','dc-')+'-q')b.hidden=true})});
 function rcptOpts(ym){var l=sortedTxns();l=ym?l.filter(function(t){return (t.date||'').slice(0,7)===ym}):l.slice(0,60);return '<option value="">— লেনদেন বাছুন —</option>'+l.map(function(t){return '<option value="'+esc(t.id)+'">'+dateLabel(t.date)+' · '+esc((TYPES[t.type]||{}).label||t.type)+(t.memberId?' · '+esc(mName(t.memberId)):'')+' · '+money(t.amount)+'</option>'}).join('')}
-document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='dc-rcpt-m'){var s=$('#dc-rcpt');if(s)s.innerHTML=rcptOpts(t.value)}});
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.id==='dc-rcpt-m')rcptRebuild()});
 function activeIds(){return S.members.filter(function(m){return m.active!==false}).sort(byName).map(function(m){return m.id})}
 function viewDoc(){
   if(!(S.canWrite&&downloads))return '<div class="stack"><div class="card empty"><h2>এই ভিউতে ডকুমেন্ট ডাউনলোড চালু নেই</h2></div></div>';
@@ -3286,7 +3337,7 @@ function viewDoc(){
   lo=S.loans.slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).map(function(l){return '<option value="'+esc(l.id)+'">'+esc(mName(l.memberId))+' — '+money(l.amount)+'</option>'}).join(''),
   tx=sortedTxns().slice(0,60).map(function(t){return '<option value="'+esc(t.id)+'">'+dateLabel(t.date)+' · '+esc((TYPES[t.type]||{}).label||t.type)+(t.memberId?' · '+esc(mName(t.memberId)):'')+' · '+money(t.amount)+'</option>'}).join('');
   var it=[['rcpt','🧾','রসিদ / ভাউচার','মাস বেছে নিন (ফাঁকা থাকলে সাম্প্রতিক ৬০টি), তারপর লেনদেন বাছুন','<input id="dc-rcpt-m" type="month" title="মাস বাছলে শুধু ওই মাসের লেনদেন আসবে" style="flex:1;min-width:140px"><select id="dc-rcpt">'+rcptOpts('')+'</select>'],['idc','🆔','আইডি কার্ড','একজন বা সব সক্রিয় সদস্যের','<select id="dc-idc"><option value="">— সদস্য বাছুন —</option><option value="*">একাধিক সদস্য বেছে নিন…</option>'+mo+'</select>'],['form','📝','সদস্যপদ আবেদন ফরম','সদস্যের সব তথ্যসহ','<select id="dc-form"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['stmt','📒','হিসাব বিবরণী','জমা, ঋণ ও লেনদেনের তালিকা','<select id="dc-stmt"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['nodue','✅','বকেয়াহীন সনদ','ঋণ ও কিস্তি বাকি না থাকলে','<select id="dc-nodue"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['loan','🤝','ঋণ চুক্তিপত্র','গ্যারান্টার, শর্ত ও কিস্তির সূচিসহ','<select id="dc-loan"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['sheet','📅','মাসিক আদায় তালিকা','স্বাক্ষরের ঘরসহ','<input id="dc-sheet" type="month" value="'+thisMonth()+'">'],['clr','🧾','ঋণ পরিশোধ সনদ','ঋণ সম্পূর্ণ শোধ হলে — যাচাই কোডসহ','<select id="dc-clr"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['cert','🏅','সদস্যপদ সনদ','সমিতির বৈধ সদস্য হিসেবে প্রত্যয়ন','<select id="dc-cert"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['notice','⚠️','কিস্তি বকেয়া নোটিশ','যে সদস্যের কিস্তি বকেয়া আছে তাঁর জন্য','<select id="dc-notice"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['wd','💸','সঞ্চয় উত্তোলনের আবেদন','হিসাবসহ, টাকার ঘর ফাঁকা','<select id="dc-wd"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['left','🚪','সদস্যপদ ত্যাগের আবেদন','হিসাবসহ আবেদনপত্র','<select id="dc-left"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['minutes','📝','সভার কার্যবিবরণী','ফাঁকা ছক — হাতে বা কম্পিউটারে পূরণের জন্য','<span class="muted" style="flex:1;align-self:center">কিছু বাছার দরকার নেই</span>']];
-  return '<div class="stack"><div class="page-head"><h1>📄 অফিস নথিপত্র</h1>'+(S.owner?'<button class="btn ghost" data-act="settings">ঠিকানা ও স্বাক্ষর ঠিক করুন</button>':'')+'</div><div class="notice">সমিতির নাম, ঠিকানা, তারিখ, সদস্যের তথ্য ও টাকা নিজে থেকে বসে যায়। ডাউনলোডের আগে ফাইলের ফরম্যাট বেছে নিন — PDF, Word, Excel, JPG, PNG বা HTML।</div>'+it.map(function(x){return '<div class="card"><h2>'+x[1]+' '+x[2]+'</h2><div class="sub">'+x[3]+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+x[4].replace('<select','<select style="flex:1;min-width:160px"')+'</div><div style="display:flex;gap:8px;margin-top:10px"><select id="df-'+x[0]+'" class="dfmt" style="flex:1;min-width:0" aria-label="ফাইলের ফরম্যাট">'+dfOpts()+'</select><button class="btn" data-act="doc-go" data-k="'+x[0]+'">⬇️ ডাউনলোড</button></div><button class="btn ghost" data-act="doc-blank" data-k="'+x[0]+'" style="width:100%;margin-top:8px">📄 ফাঁকা ফরম (হাতে পূরণের জন্য)</button></div>'}).join('')+'</div>';
+  return '<div class="stack"><div class="page-head"><h1>📄 অফিস নথিপত্র</h1>'+(S.owner?'<button class="btn ghost" data-act="settings">ঠিকানা ও স্বাক্ষর ঠিক করুন</button>':'')+'</div><div class="notice">সমিতির নাম, ঠিকানা, তারিখ, সদস্যের তথ্য ও টাকা নিজে থেকে বসে যায়। ডাউনলোডের আগে ফাইলের ফরম্যাট বেছে নিন — PDF, Word, Excel, JPG, PNG বা HTML।</div>'+it.map(function(x){return '<div class="card"><h2>'+x[1]+' '+x[2]+'</h2><div class="sub">'+x[3]+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+dcX(x[0])+x[4].replace('<select','<select style="flex:1;min-width:160px"')+'</div><div style="display:flex;gap:8px;margin-top:10px"><select id="df-'+x[0]+'" class="dfmt" style="flex:1;min-width:0" aria-label="ফাইলের ফরম্যাট">'+dfOpts()+'</select><button class="btn" data-act="doc-go" data-k="'+x[0]+'">⬇️ ডাউনলোড</button></div><button class="btn ghost" data-act="doc-blank" data-k="'+x[0]+'" style="width:100%;margin-top:8px">📄 ফাঁকা ফরম (হাতে পূরণের জন্য)</button></div>'}).join('')+'</div>';
 }
 
 /* ---------- events ---------- */
@@ -3320,7 +3371,7 @@ document.addEventListener('click',function(e){
   else if(a==='rcpt')docRun('rcpt',id);
   else if(a==='loan-doc')docRun('loan',id);
   else if(a==='doc-blank'){docRun(b.dataset.k,null,dfGet(b.dataset.k),true)}
-  else if(a==='doc-go'){var dk=b.dataset.k,de=$('#dc-'+dk),dv=de?de.value:'';if(dk==='idc'){if(dv==='*')openIdPicker();else if(!dv)toast('আগে সদস্য বাছুন','err');else docRun('idc',[dv],dfGet('idc'))}else if(!dv&&dk!=='sheet'&&dk!=='minutes'){toast('আগে বাছুন','err')}else docRun(dk,dv,dfGet(dk))}
+  else if(a==='doc-go'){var dk=b.dataset.k,de=$('#dc-'+dk),dv=de?de.value:'';if(dk==='idc'){if(dv==='*')openIdPicker();else if(!dv)toast('আগে সদস্য বাছুন','err');else docRun('idc',[dv],dfGet('idc'))}else if(!dv&&dk!=='sheet'&&dk!=='minutes'){toast('আগে বাছুন','err')}else{S.dcR=(dk==='stmt')?dcRange('stmt'):null;docRun(dk,dv,dfGet(dk))}}
   else if(a==='nphoto-clear'){var nfm=b.closest('form');if(nfm){nfm.elements.nomPhoto.value='';var pv1=$('#p-nprev');if(pv1){pv1.removeAttribute('src');pv1.style.visibility='hidden'}}}
   else if(a==='sig-clear'){var sn0=b.dataset.n,sf0=b.closest('form');if(sf0&&sf0.elements[sn0]){sf0.elements[sn0].value='';var sp0=document.getElementById('sg-'+sn0);if(sp0){sp0.removeAttribute('src');sp0.style.visibility='hidden'}}}
   else if(a==='photo-clear'){var pfm=b.closest('form');if(pfm){pfm.elements.photo.value='';var pv0=$('#p-prev');if(pv0){pv0.removeAttribute('src');pv0.style.visibility='hidden'}}}
