@@ -105,7 +105,7 @@ if(true){clean()}else{
 }
 })();</script>
 
-<div id="ekpre" style="position:fixed;inset:0;z-index:99998;background:#0E6B58"></div><script>window.__prex=function(){window.__ekDecided=1;var e=document.getElementById('ekpre');if(e)e.remove()};setTimeout(window.__prex,29000)</script>
+<script>window.__prex=function(){window.__ekDecided=1;var e=document.getElementById('ekpre');if(e)e.remove()};setTimeout(window.__prex,29000)</script>
 
 <style>
 /* Layout: sticky header with tabs, single centered column; summary tiles first, detail tables below. */
@@ -1566,11 +1566,12 @@ var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var nf=new Intl.NumberFormat('bn-BD',{maximumFractionDigits:2});
 var nfi=new Intl.NumberFormat('bn-BD',{useGrouping:false});
-var bn=function(n){return nfi.format(n)};
-var money=function(n){n=Math.round((+n+Number.EPSILON)*100)/100;return '৳ '+nf.format(n)};
+var bn=function(n){if(typeof n==='string')return n.replace(/\d/g,function(d){return BD[d]});var v=+n;return isFinite(v)?nfi.format(v):String(n)};
+var money=function(n){var v=typeof n==='number'?n:parseFloat(toEn(n));if(!isFinite(v))v=0;v=Math.round((v+Number.EPSILON)*100)/100;return '৳ '+nf.format(v)};
 var BD='০১২৩৪৫৬৭৮৯';
 var toEn=function(s){return String(s||'').replace(/[০-৯]/g,function(d){return BD.indexOf(d)}).replace(/[,\s৳]/g,'')};
 var num=function(s){var v=parseFloat(toEn(s));return isFinite(v)?v:NaN};
+var num0=function(x){var v=typeof x==='number'?x:parseFloat(toEn(x));return isFinite(v)?v:0};
 var pad=function(n){return String(n).padStart(2,'0')};
 var todayStr=function(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 var thisMonth=function(){return todayStr().slice(0,7)};
@@ -1599,13 +1600,13 @@ var C=null,MM={};
 
 /* ---------- calculations ---------- */
 var CM={};var _SI={a:null,n:-1,m:null};
-function savedIdx(){if(_SI.a!==S.txns||_SI.n!==S.txns.length){var m={};S.txns.forEach(function(t){if(t.type==='saving')m[t.memberId]=(m[t.memberId]||0)+(+t.amount||0)});_SI={a:S.txns,n:S.txns.length,m:m}}return _SI.m}
+function savedIdx(){if(_SI.a!==S.txns||_SI.n!==S.txns.length){var m={};S.txns.forEach(function(t){if(t.type==='saving')m[t.memberId]=(m[t.memberId]||0)+(num0(t.amount))});_SI={a:S.txns,n:S.txns.length,m:m}}return _SI.m}
 function compute(){
   var opening=+S.settings.opening||0,tin=0,tout=0,ftot=0,byMonth={},ms={};
-  MM={};S.members.forEach(function(m){var mo=+m.opening||0;opening+=mo;MM[m.id]=m;ms[m.id]={saved:mo,withdrawn:0,taken:0,repaid:0}});
+  MM={};S.members.forEach(function(m){var mo=num0(m.opening);opening+=mo;MM[m.id]=m;ms[m.id]={saved:mo,withdrawn:0,taken:0,repaid:0}});
   S.txns.forEach(function(t){
-    var T=TYPES[t.type];if(!T)return;var a=+t.amount||0,ym=(t.date||'').slice(0,7);
-    if(t.type==='founder'){ftot+=a;if(ym){var bf=byMonth[ym]||(byMonth[ym]={in:0,out:0});bf.f=(bf.f||0)+a}return}
+    var T=TYPES[t.type];if(!T)return;var a=num0(t.amount),ym=(t.date||'').slice(0,7);
+    if(t.type==='founder'){ftot+=a;var sf0=ms[t.memberId];if(sf0){sf0.f=(sf0.f||0)+a}if(ym){var bf=byMonth[ym]||(byMonth[ym]={in:0,out:0});bf.f=(bf.f||0)+a}return}
     if(T.dir>0)tin+=a;else tout+=a;
     if(ym){var b=byMonth[ym]||(byMonth[ym]={in:0,out:0});if(T.dir>0)b.in+=a;else b.out+=a}
     var s=ms[t.memberId];
@@ -1618,18 +1619,18 @@ function compute(){
   return {opening:opening,tin:tin,tout:tout,ftot:ftot,balance:opening+tin-tout+ftot,byMonth:byMonth,rows:rows,ms:ms,loanOut:loanOut,savings:savings};
 }
 function overdue(m){
-  if(!m.joined||!(+m.monthly>0))return null;
+  if(!m.joined||!(num0(m.monthly)>0))return null;
   var start=m.joined.slice(0,7),cur=thisMonth();if(start>cur)return {months:0,expected:0,paid:0,due:0};
   var cnt=0,ym=start;while(ym<=cur&&cnt<600){cnt++;ym=addMonths(ym,1)}
-  var paid=(+m.opening||0)+(savedIdx()[m.id]||0);
-  var exp=cnt*(+m.monthly);return {months:cnt,expected:exp,paid:paid,due:Math.max(0,exp-paid)};
+  var paid=(num0(m.opening))+(savedIdx()[m.id]||0);
+  var exp=cnt*(num0(m.monthly));return {months:cnt,expected:exp,paid:paid,due:Math.max(0,exp-paid)};
 }
 function odCell(m){var o=overdue(m);return o===null?'<span class="muted">—</span>':(o.due>0?'<span class="out-c">'+money(o.due)+'</span>':'<span class="in-c">বাকি নেই</span>')}
 function dueFor(ym){
   var paid={};
-  S.txns.forEach(function(t){if(t.type==='saving'){var p=t.period||(t.date||'').slice(0,7);if(p===ym)paid[t.memberId]=(paid[t.memberId]||0)+(+t.amount||0)}});
-  var list=S.members.filter(function(m){return m.active!==false&&(+m.monthly||0)>0}).sort(byName).map(function(m){
-    var p=paid[m.id]||0,e=+m.monthly,st=p>=e?'paid':(p>0?'part':'due');
+  S.txns.forEach(function(t){if(t.type==='saving'){var p=t.period||(t.date||'').slice(0,7);if(p===ym)paid[t.memberId]=(paid[t.memberId]||0)+(num0(t.amount))}});
+  var list=S.members.filter(function(m){return m.active!==false&&(num0(m.monthly))>0}).sort(byName).map(function(m){
+    var p=paid[m.id]||0,e=num0(m.monthly),st=p>=e?'paid':(p>0?'part':'due');
     return {m:m,paid:p,expected:e,status:st};
   });
   var exp=0,col=0,full=0;list.forEach(function(r){exp+=r.expected;col+=Math.min(r.paid,r.expected);if(r.status==='paid')full++});
@@ -1722,7 +1723,7 @@ function filteredTxns(){
 function txList(){
   var key=JSON.stringify(S.f);if(S.txKey!==key){S.txKey=key;S.txLim=50}
   var list=filteredTxns(),i=0,o=0;
-  list.forEach(function(t){var T=TYPES[t.type];if(!T)return;if(T.dir>0)i+=+t.amount||0;else o+=+t.amount||0});
+  list.forEach(function(t){var T=TYPES[t.type];if(!T)return;if(T.dir>0)i+=num0(t.amount);else o+=num0(t.amount)});
   if(!list.length)return '<p class="muted" style="margin:0">'+(S.txns.length?'এই ফিল্টারে কোনো লেনদেন নেই।':'এখনও কোনো লেনদেন যোগ করা হয়নি।')+'</p>';
   return '<div class="scroll"><table class="tbl"><thead><tr><th>তারিখ</th><th>বিবরণ</th><th class="num">জমা</th><th class="num">বাহির</th><th></th></tr></thead><tbody>'+
     list.slice(0,S.txLim||50).map(function(t){return txRow(t,true)}).join('')+'</tbody><tfoot><tr><td colspan="2">মোট ('+bn(list.length)+'টি)</td><td class="num in-c">'+money(i)+'</td><td class="num out-c">'+money(o)+'</td><td></td></tr></tfoot></table></div>'+(list.length>(S.txLim||50)?'<div style="text-align:center;margin-top:12px"><button class="btn ghost" data-more="tx">আরও '+bn(Math.min(50,list.length-(S.txLim||50)))+'টি দেখুন ('+bn(list.length-(S.txLim||50))+'টি বাকি)</button></div>':'');
@@ -1763,7 +1764,7 @@ function viewMem(){
     list.map(function(m){var s=C.ms[m.id]||{saved:0,withdrawn:0,taken:0,repaid:0},loan=s.taken-s.repaid;
       return '<tr><td><button class="namebtn" data-act="member-ledger" data-id="'+esc(m.id)+'">'+esc(m.name)+'</button>'+'<div class="sub" translate="no">'+[m.memberNo?'<b>'+esc(__idEn(m.memberNo)||showNo(m.memberNo))+'</b>':'',m.phone?esc(m.phone):''].filter(Boolean).join(' · ')+'</div>'+'</td><td class="num"><b>'+(ageOf(m)!=null?bn(ageOf(m)):'—')+'</b></td><td class="num">'+money(m.monthly||0)+'</td><td class="num">'+money(s.saved-s.withdrawn)+'</td><td class="num muted">'+(C.savings>0?bn(Math.round((s.saved-s.withdrawn)/C.savings*1000)/10)+'%':'')+'</td><td class="num '+(loan>0?'out-c':'')+'">'+money(loan)+'</td><td class="num">'+odCell(m)+'</td><td>'+(m.active===false?'<span class="pill mute">নিষ্ক্রিয়</span>':'<span class="pill in">সক্রিয়</span>')+'</td>'+
         '<td class="act"><button class="btn link" data-act="member-file" data-id="'+esc(m.id)+'">📁 ফাইল</button>'+(downloads&&S.canWrite?'<button class="btn link" data-act="pass-one" data-id="'+esc(m.id)+'">📘 পাসবই</button><button class="btn link" data-act="id-one" data-id="'+esc(m.id)+'">🆔 আইডি</button>':'')+(S.canWrite?'<button class="btn link" data-act="edit-member" data-id="'+esc(m.id)+'">✏️ এডিট</button><button class="btn link red" data-act="del-member" data-id="'+esc(m.id)+'">🗑️ মুছুন</button>':'')+'</td></tr>'}).join('')+
-    '</tbody><tfoot><tr><td>মোট</td><td></td><td class="num">'+money(regs().filter(function(m){return m.active!==false}).reduce(function(a,m){return a+(+m.monthly||0)},0))+'</td><td class="num">'+money(C.savings)+'</td><td></td><td class="num">'+money(C.loanOut)+'</td><td></td><td></td><td></td></tr></tfoot></table></div>':'<p class="muted" style="margin:0">এখনও কোনো সদস্য যোগ করা হয়নি।</p>')+'</div></div>';
+    '</tbody><tfoot><tr><td>মোট</td><td></td><td class="num">'+money(regs().filter(function(m){return m.active!==false}).reduce(function(a,m){return a+(num0(m.monthly))},0))+'</td><td class="num">'+money(C.savings)+'</td><td></td><td class="num">'+money(C.loanOut)+'</td><td></td><td></td><td></td></tr></tfoot></table></div>':'<p class="muted" style="margin:0">এখনও কোনো সদস্য যোগ করা হয়নি।</p>')+'</div></div>';
 }
 function viewRpm(){
   return '<div class="stack">'+rpMemCard()+'</div>';
@@ -1857,7 +1858,7 @@ function errMsg0(e){var c=e&&e.code;return c==='quota_exceeded'?'ডেটাব
 function txnForm(t){
   t=t||{};var type=t.type||'saving';
   var opts=Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(k===type?' selected':'')+'>'+TYPES[k].label+'</option>'}).join('');
-  var mem='<option value="">— সদস্য বাছুন —</option>'+S.members.filter(function(m){return m.active!==false||m.id===t.memberId}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(+m.monthly||0)+'"'+(m.id===t.memberId?' selected':'')+'>'+esc(m.name)+'</option>'}).join('');
+  var mem='<option value="">— সদস্য বাছুন —</option>'+S.members.filter(function(m){return m.active!==false||m.id===t.memberId}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(num0(m.monthly))+'"'+(m.id===t.memberId?' selected':'')+'>'+esc(m.name)+'</option>'}).join('');
   var date=t.date||todayStr();
   return '<h2>'+(t.id?'লেনদেন সম্পাদনা':'নতুন লেনদেন')+'</h2><form data-form="txn" data-id="'+esc(t.id||'')+'" novalidate>'+
     '<div class="fgrid"><div class="field"><label for="x-type">ধরন</label><select id="x-type" name="type">'+opts+'</select></div>'+
@@ -1873,7 +1874,7 @@ function syncTxnForm(){
   var type=f.elements.type.value,T=TYPES[type];
   $('#x-prow').hidden=type!=='saving';$('#x-req').hidden=!T.member;
   var sel=$('#x-member'),cur=sel.value,fo=type==='founder';
-  sel.innerHTML='<option value="">— '+(fo?'প্রতিষ্ঠাতা':'সদস্য')+' বাছুন —</option>'+S.members.filter(function(m){return !!m.founder===fo&&(m.active!==false||m.id===cur)}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(+m.monthly||0)+'">'+esc(m.name)+'</option>'}).join('');
+  sel.innerHTML='<option value="">— '+(fo?'প্রতিষ্ঠাতা':'সদস্য')+' বাছুন —</option>'+S.members.filter(function(m){return !!m.founder===fo&&(m.active!==false||m.id===cur)}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(num0(m.monthly))+'">'+esc(m.name)+'</option>'}).join('');
   sel.value=cur;
 }
 function openTxn(t){openModal(txnForm(t));syncTxnForm()}
@@ -1904,7 +1905,7 @@ function ledger(id){
     '<div class="mini" style="margin-bottom:14px"><div><div class="lbl">মোট জমা</div><div class="val">'+money(s.saved)+'</div></div><div><div class="lbl">ফেরত নিয়েছেন</div><div class="val">'+money(s.withdrawn)+'</div></div>'+
     '<div><div class="lbl">ঋণ নিয়েছেন</div><div class="val">'+money(s.taken)+'</div></div><div><div class="lbl">ঋণ বাকি</div><div class="val">'+money(s.taken-s.repaid)+'</div></div>'+(function(){var o=overdue(m);return o===null?'':'<div><div class="lbl">কিস্তি বকেয়া</div><div class="val">'+money(o.due)+'</div><div class="sub">'+bn(o.months)+' মাসে প্রাপ্য '+money(o.expected)+'</div></div>'})()+'</div>'+
     (list.length?'<div class="scroll"><table class="tbl" style="min-width:420px"><thead><tr><th>তারিখ</th><th>বিবরণ</th><th class="num">জমা</th><th class="num">বাহির</th><th></th></tr></thead><tbody>'+list.map(function(t){return txRow(t,true)}).join('')+'</tbody></table></div>':'<p class="muted">এই সদস্যের কোনো লেনদেন নেই।</p>')+
-    '<div class="btns" style="margin-top:14px">'+(S.canWrite?'<button class="btn ghost" data-act="new-txn" data-type="loan_out" data-member="'+esc(id)+'">ঋণ দিন</button><button class="btn" data-act="new-txn" data-type="saving" data-member="'+esc(id)+'" data-amount="'+(+m.monthly||'')+'">জমা নিন</button>':'')+'<button class="btn ghost" data-act="close-modal">বন্ধ করুন</button></div>');
+    '<div class="btns" style="margin-top:14px">'+(S.canWrite?'<button class="btn ghost" data-act="new-txn" data-type="loan_out" data-member="'+esc(id)+'">ঋণ দিন</button><button class="btn" data-act="new-txn" data-type="saving" data-member="'+esc(id)+'" data-amount="'+(num0(m.monthly)||'')+'">জমা নিন</button>':'')+'<button class="btn ghost" data-act="close-modal">বন্ধ করুন</button></div>');
 }
 
 /* ---------- saving ---------- */
@@ -1914,7 +1915,7 @@ async function submitTxn(form){
   if(!(amount>0)){toast('টাকার সঠিক পরিমাণ লিখুন','err');return}
   if(T.member&&!member){toast('সদস্য বাছুন','err');return}
   if(type==='withdraw'&&member&&!id){var s0=C&&C.ms[member];if(s0&&s0.taken-s0.repaid>0&&!confirm('এই সদস্যের '+money(s0.taken-s0.repaid)+' ঋণ বাকি। নিয়ম অনুযায়ী ঋণ শোধ না হওয়া পর্যন্ত সঞ্চয় ফেরত দেওয়া যায় না। তবু ফেরত দেবেন?'))return}
-  if(type==='saving'&&member&&!id){var per0=(f.period.value||date.slice(0,7)),paid0=0,mm0=MM[member];S.txns.forEach(function(x){if(x.type==='saving'&&x.memberId===member&&(x.period||(x.date||'').slice(0,7))===per0)paid0+=+x.amount||0});if(mm0&&+mm0.monthly>0&&paid0>=+mm0.monthly&&!confirm(mm0.name+' '+monthLabel(per0)+' মাসের পুরো কিস্তি ('+money(paid0)+') আগেই জমা আছে। আবার জমা নেবেন?'))return}
+  if(type==='saving'&&member&&!id){var per0=(f.period.value||date.slice(0,7)),paid0=0,mm0=MM[member];S.txns.forEach(function(x){if(x.type==='saving'&&x.memberId===member&&(x.period||(x.date||'').slice(0,7))===per0)paid0+=num0(x.amount)});if(mm0&&num0(mm0.monthly)>0&&paid0>=num0(mm0.monthly)&&!confirm(mm0.name+' '+monthLabel(per0)+' মাসের পুরো কিস্তি ('+money(paid0)+') আগেই জমা আছে। আবার জমা নেবেন?'))return}
   if(date>todayStr()&&!confirm('তারিখটি ভবিষ্যতের ('+dateLabel(date)+')। তবু সংরক্ষণ করবেন?'))return
   var body={type:type,amount:amount,date:date,memberId:T.member||member?member:'',period:type==='saving'?(f.period.value||date.slice(0,7)):'',note:f.note.value.trim()};
   var btn=form.querySelector('[type=submit]');btn.disabled=true;
@@ -1963,14 +1964,22 @@ async function delDoc(path,msg){try{await db.doc(path).delete();toast(msg)}catch
 function founderRows(){
   var st=S.settings,from=st.founderFrom,to=st.founderTo;
   return S.members.filter(function(m){return m.founder}).sort(byName).map(function(m){
-    var months={},tot=0;S.txns.forEach(function(t){if(t.type==='founder'&&t.memberId===m.id){tot+=+t.amount||0;months[t.period||(t.date||'').slice(0,7)]=1}});
+    var months={},tot=0;S.txns.forEach(function(t){if(t.type==='founder'&&t.memberId===m.id){tot+=num0(t.amount);months[t.period||(t.date||'').slice(0,7)]=1}});
     var exp=0,missing=0;if(from&&to&&from<=to){var ym=from;while(ym<=to&&exp<600){exp++;if(!months[ym])missing++;ym=addMonths(ym,1)}}
     return {m:m,total:tot,paidMonths:Object.keys(months).length,expected:exp,missing:missing};
   });
 }
+function fOd(m){var r=founderRows().filter(function(x){return x.m.id===m.id})[0];if(!r||!r.expected)return null;var fa=num0(S.settings.founderAmount);return {months:r.expected,expected:r.expected*fa,paid:r.total,due:Math.max(0,r.expected*fa-r.total),miss:r.missing}}
+function nsRows(m,s){return m.founder?[['ব্যক্তিগত সঞ্চয় (নিট)',money(s.saved-s.withdrawn)],['প্রতিষ্ঠাতা জমা (মোট)',money(s.f||0)]]:[['নিট সঞ্চয়',money(s.saved-s.withdrawn)]]}
+function stHead(m,s,od){var b=[['নাম',m.name],['মোবাইল',m.phone]];
+if(!m.founder)return b.concat([['মোট জমা',money(s.saved)],['সঞ্চয় ফেরত',money(s.withdrawn)],['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ নিয়েছেন',money(s.taken)],['ঋণ বাকি',money(s.taken-s.repaid)],['কিস্তি বকেয়া',od?money(od.due):'']]);
+var r=founderRows().filter(function(x){return x.m.id===m.id})[0];b.push(['পদবী',m.desig||'প্রতিষ্ঠাতা'],['প্রতিষ্ঠাতা জমা (মোট)',money(s.f||0)]);
+if(r&&r.expected){b.push(['জমার মাস',bn(r.paidMonths)+' / '+bn(r.expected)+' মাস'],['জমা বাকি',r.missing>0?bn(r.missing)+' মাস'+(od&&od.due>0?' ('+money(od.due)+')':''):'বাকি নেই'])}
+if(s.saved-s.withdrawn!==0)b.push(['ব্যক্তিগত সঞ্চয় (নিট)',money(s.saved-s.withdrawn)]);
+if(s.taken>0)b.push(['ঋণ নিয়েছেন',money(s.taken)],['ঋণ বাকি',money(s.taken-s.repaid)]);return b}
 function fndStatus(r){return !r.expected?'<span class="muted">—</span>':(r.missing>0?'<span class="pill out">বাকি '+bn(r.missing)+' মাস</span>':'<span class="pill in">সম্পূর্ণ</span>')}
 function fndOrphans(){return S.txns.filter(function(t){return t.type==='founder'&&!(MM[t.memberId]&&MM[t.memberId].founder)})}
-function orphanCard(){var o=fndOrphans();if(!o.length)return '';var sum=o.reduce(function(a,t){return a+(+t.amount||0)},0);
+function orphanCard(){var o=fndOrphans();if(!o.length)return '';var sum=o.reduce(function(a,t){return a+(num0(t.amount))},0);
   return '<div class="card" style="border-color:var(--out);background:var(--out-soft)"><div><b>⚠️ '+bn(o.length)+'টি জমা ('+money(sum)+') এমন নামে আছে যার প্রোফাইল নেই</b></div><p class="sub" style="margin:6px 0 10px">আগে কোনো প্রতিষ্ঠাতা বা সদস্য মুছে ফেলায় এটি হতে পারে। এই টাকা সর্বমোট তহবিলে ধরা হচ্ছে, কিন্তু কারও নামে দেখাচ্ছে না। নিচের তালিকা থেকে এন্ট্রি এডিট করে সঠিক প্রতিষ্ঠাতার নাম দিন, অথবা ভুল হলে মুছে ফেলুন।</p>'+(S.canWrite?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+o.map(function(t){return '<button class="btn ghost sm" data-act="edit-txn" data-id="'+esc(t.id)+'">✏️ '+esc(dateLabel(t.date))+' · '+money(t.amount)+'</button>'}).join('')+(S.owner?'<button class="btn danger sm" data-act="founder-orphan">🗑️ এগুলো মুছুন</button>':'')+'</div>':'')+'</div>'}
 function viewFnd(){
   var rows=founderRows(),st=S.settings,tot=C.ftot;
@@ -1984,7 +1993,7 @@ function viewFnd(){
   h+='<div class="card" data-cx-closed="1"><h2><span>🏛️</span> প্রতিষ্ঠাতাদের জমার তালিকা</h2><div class="scroll"><table class="tbl" style="min-width:520px"><thead><tr><th>প্রতিষ্ঠাতা</th><th class="num">মোট জমা</th><th class="num">জমার মাস</th><th>অবস্থা</th><th></th></tr></thead><tbody>'+
     rows.map(function(r){return '<tr><td><b>'+esc(r.m.name)+'</b></td><td class="num in-c">'+money(r.total)+'</td><td class="num">'+bn(r.paidMonths)+(r.expected?' / '+bn(r.expected):'')+'</td><td>'+fndStatus(r)+'</td><td class="act">'+(S.canWrite?'<button class="btn link" data-act="fnd-add" data-id="'+esc(r.m.id)+'">💰 জমা</button>':'')+'<button class="btn link" data-act="member-file" data-id="'+esc(r.m.id)+'">📁 ফাইল</button>'+(downloads&&S.canWrite?'<button class="btn link" data-act="id-one" data-id="'+esc(r.m.id)+'">🆔 আইডি</button>':'')+(S.canWrite?'<button class="btn link" data-act="edit-member" data-id="'+esc(r.m.id)+'">✏️ এডিট</button><button class="btn link red" data-act="del-member" data-id="'+esc(r.m.id)+'">🗑️ মুছুন</button>':'')+'</td></tr>'}).join('')+
     '</tbody><tfoot><tr><td>মোট</td><td class="num in-c">'+money(tot)+'</td><td></td><td></td><td></td></tr></tfoot></table></div></div>';
-  var per={};S.txns.forEach(function(t){if(t.type==='founder'){var p=t.period||(t.date||'').slice(0,7),o=per[p]||(per[p]={});o[t.memberId]=(o[t.memberId]||0)+(+t.amount||0)}});
+  var per={};S.txns.forEach(function(t){if(t.type==='founder'){var p=t.period||(t.date||'').slice(0,7),o=per[p]||(per[p]={});o[t.memberId]=(o[t.memberId]||0)+(num0(t.amount))}});
   var pm=Object.keys(per).sort();
   if(pm.length){h+='<div class="card"><h2>প্রতি মাসের জমা</h2><div class="scroll"><table class="tbl" style="min-width:'+(160+rows.length*110)+'px"><thead><tr><th>মাস</th>'+rows.map(function(r){return '<th class="num">'+esc(r.m.name)+'</th>'}).join('')+'<th class="num">মোট</th></tr></thead><tbody>'+pm.map(function(p){var sum=0;return '<tr><td class="nowrap">'+monthLabel(p)+'</td>'+rows.map(function(r){var v=per[p][r.m.id]||0;sum+=v;return '<td class="num">'+(v?money(v):'<span class="muted">—</span>')+'</td>'}).join('')+'<td class="num in-c">'+money(sum)+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td>মোট</td>'+rows.map(function(r){return '<td class="num">'+money(r.total)+'</td>'}).join('')+'<td class="num in-c">'+money(tot)+'</td></tr></tfoot></table></div></div>'}
   var fl=sortedTxns().filter(function(t){return t.type==='founder'});
@@ -1998,14 +2007,14 @@ function rateSet(){return PLANS.every(function(n){return S.settings['loanRate'+n
 function pctTxt(r){return bn(r)+'%'}
 function planOf(amount,n,rr){var r=(rr!=null&&isFinite(rr))?rr:rateOf(n),I=Math.round(amount*r)/100,tot=amount+I;return {n:n,rate:r,interest:I,total:tot,monthly:tot/n}}
 function schedule(l){
-  var n=+l.months,P=+l.amount,I=+l.interest||0,p=Math.round(P/n),i=Math.round(I/n),out=[],ym=l.startMonth;
+  var n=+l.months,P=num0(l.amount),I=num0(l.interest),p=Math.round(P/n),i=Math.round(I/n),out=[],ym=l.startMonth;
   for(var k=1;k<=n;k++){var pk=k===n?P-p*(n-1):p,ik=k===n?Math.round((I-i*(n-1))*100)/100:i;out.push({k:k,ym:ym,principal:pk,interest:ik,inst:Math.round((pk+ik)*100)/100});ym=addMonths(ym,1)}
   return out;
 }
 function loanInfo(l){
   var sc=schedule(l),paidK={};S.txns.forEach(function(t){if(t.type==='loan_in'&&t.loanId===l.id)paidK[t.instNo]=1});
   var paid=0,cnt=0,next=null;sc.forEach(function(r){if(paidK[r.k]){paid+=r.inst;cnt++}else if(!next)next=r});
-  var total=+l.total||0;return {sc:sc,paidK:paidK,paid:paid,cnt:cnt,next:next,total:total,rest:Math.max(0,total-paid),pct:total?Math.min(100,paid/total*100):0};
+  var total=num0(l.total);return {sc:sc,paidK:paidK,paid:paid,cnt:cnt,next:next,total:total,rest:Math.max(0,total-paid),pct:total?Math.min(100,paid/total*100):0};
 }
 function calcHTML(amount){
   if(!(amount>0))return '<p class="muted" style="margin:0">টাকার পরিমাণ লিখুন।</p>';
@@ -2019,7 +2028,7 @@ function viewLoan(){
   if(!rateSet())h+='<div class="notice">ঋণের সুদের হার এখনও ঠিক করা হয়নি, তাই হিসাব ০% ধরা হচ্ছে।'+(S.canWrite?' "সুদের হার ঠিক করুন" চাপুন।':'')+'</div>';
   h+='<div class="card"><h2>কিস্তির হিসাব দেখুন (৩, ৬ ও ১২ মাস)</h2><label for="calc-amt" class="muted" style="font-weight:500">ঋণের পরিমাণ (টাকা)</label><input id="calc-amt" type="text" inputmode="decimal" value="'+esc(S.calcAmt||'')+'" style="max-width:260px"><div id="calc-out" style="margin-top:14px">'+calcHTML(S.calcAmt)+'</div></div>';
   var loans=S.loans.slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}),totOut=0,totRest=0;
-  var rows=loans.map(function(l){var inf=loanInfo(l),m=MM[l.memberId],n=+l.months;totOut+=+l.amount||0;totRest+=inf.rest;
+  var rows=loans.map(function(l){var inf=loanInfo(l),m=MM[l.memberId],n=+l.months;totOut+=num0(l.amount);totRest+=inf.rest;
     var late=inf.next&&inf.next.ym<cur;
     return '<tr><td><button class="namebtn" data-act="member-ledger" data-id="'+esc(l.memberId)+'">'+esc(m?m.name:'—')+'</button><div class="sub">'+dateLabel(todayDate(l))+'</div></td><td>'+bn(n)+' মাস · '+pctTxt(+l.rate||0)+'</td><td class="num">'+money(l.amount)+'</td><td class="num">'+money(l.total)+'</td><td class="num in-c">'+money(inf.paid)+'</td><td class="num '+(inf.rest?'out-c':'')+'">'+money(inf.rest)+'</td>'+
       '<td style="min-width:130px"><div class="bar" role="progressbar" aria-valuenow="'+Math.round(inf.pct)+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+inf.pct+'%"></span></div><div class="sub">'+bn(Math.round(inf.pct))+'% · '+bn(inf.cnt)+'/'+bn(n)+' কিস্তি'+(late?' · <span class="out-c">বকেয়া</span>':'')+(inf.rest<=0&&inf.cnt>=n?' · ✅ শেষ':'')+'</div></td>'+
@@ -2298,7 +2307,7 @@ async function submitFund(form){
   }catch(e){btn.disabled=false;btn.textContent='রেকর্ড করুন';toast((n?bn(n)+'টি হয়েছে, বাকিগুলো হয়নি। ':'')+errMsg(e),'err')}
 }
 function bulkForm(){
-  var mem='<option value="">— সদস্য বাছুন —</option>'+regs().filter(function(m){return m.active!==false}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(+m.monthly||0)+'">'+esc(m.name)+'</option>'}).join('');
+  var mem='<option value="">— সদস্য বাছুন —</option>'+regs().filter(function(m){return m.active!==false}).sort(byName).map(function(m){return '<option value="'+esc(m.id)+'" data-monthly="'+(num0(m.monthly))+'">'+esc(m.name)+'</option>'}).join('');
   return '<h2>পূর্বের জমা একসাথে যোগ</h2><p class="sub" style="margin:-6px 0 12px">একজন সদস্যের একই পরিমাণ মাসিক জমা অনেক মাসের জন্য একবারে লেখা যায়। যে মাসে ওই সদস্যের কিস্তি আগে থেকে লেখা আছে সেই মাস বাদ যাবে।</p><form data-form="bulk" novalidate>'+
     '<div class="field"><label for="b-member">সদস্য <span class="req">*</span></label><select id="b-member" name="member">'+mem+'</select></div>'+
     '<div class="fgrid"><div class="field"><label for="b-from">শুরুর মাস <span class="req">*</span></label><input id="b-from" name="from" type="month"></div>'+
@@ -2364,12 +2373,12 @@ async function exportCsv(name,rows){
 }
 function exportTxns(){
   var rows=[['তারিখ','ধরন','সদস্য','কোন মাসের কিস্তি','জমা','বাহির','বিবরণ']];
-  sortedTxns().slice().reverse().filter(function(t){return t.type!=='founder'}).forEach(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};rows.push([t.date,T.label,(MM[t.memberId]||{}).name||'',t.period||'',T.dir>0?+t.amount:'',T.dir<0?+t.amount:'',t.note||''])});
+  sortedTxns().slice().reverse().filter(function(t){return t.type!=='founder'}).forEach(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};rows.push([t.date,T.label,(MM[t.memberId]||{}).name||'',t.period||'',T.dir>0?num0(t.amount):'',T.dir<0?num0(t.amount):'',t.note||''])});
   exportCsv('lenden.csv',rows);
 }
 function exportMembers(){
   var rows=[['সদস্য','মোবাইল','মাসিক কিস্তি','মোট সঞ্চয়','ঋণ নিয়েছেন','ঋণ ফেরত','ঋণ বাকি','অবস্থা']];
-  regs().sort(byName).forEach(function(m){var s=C.ms[m.id]||{saved:0,withdrawn:0,taken:0,repaid:0};rows.push([m.name,m.phone||'',+m.monthly||0,s.saved-s.withdrawn,s.taken,s.repaid,s.taken-s.repaid,m.active===false?'নিষ্ক্রিয়':'সক্রিয়'])});
+  regs().sort(byName).forEach(function(m){var s=C.ms[m.id]||{saved:0,withdrawn:0,taken:0,repaid:0};rows.push([m.name,m.phone||'',num0(m.monthly),s.saved-s.withdrawn,s.taken,s.repaid,s.taken-s.repaid,m.active===false?'নিষ্ক্রিয়':'সক্রিয়'])});
   exportCsv('sodossho-hisab.csv',rows);
 }
 function exportMonths(){
@@ -2501,10 +2510,10 @@ async function exportXlsx(){
   var mr=[['মাস','জমা','বাহির','নিট','প্রতিষ্ঠাতা জমা','মাস শেষে ব্যালেন্স']];C.rows.forEach(function(r){mr.push([monthLabel(r.ym),r.in,r.out,r.net,r.f||0,r.close])});
   add('মাসিক হিসাব',mr,[18,14,14,14,18,22]);
   var sr=[['সদস্য','মোবাইল','মাসিক কিস্তি','মোট সঞ্চয়','ঋণ নিয়েছেন','ঋণ ফেরত','ঋণ বাকি','কিস্তি বকেয়া','অবস্থা']];
-  regs().sort(byName).forEach(function(m){var s=C.ms[m.id]||{saved:0,withdrawn:0,taken:0,repaid:0},o=overdue(m);sr.push([m.name,m.phone||'',+m.monthly||0,s.saved-s.withdrawn,s.taken,s.repaid,s.taken-s.repaid,o===null?'':o.due,m.active===false?'নিষ্ক্রিয়':'সক্রিয়'])});
+  regs().sort(byName).forEach(function(m){var s=C.ms[m.id]||{saved:0,withdrawn:0,taken:0,repaid:0},o=overdue(m);sr.push([m.name,m.phone||'',num0(m.monthly),s.saved-s.withdrawn,s.taken,s.repaid,s.taken-s.repaid,o===null?'':o.due,m.active===false?'নিষ্ক্রিয়':'সক্রিয়'])});
   add('সদস্য',sr,[22,16,14,14,14,14,14,14,10]);
   var tr=[['তারিখ','ধরন','সদস্য','কোন মাসের কিস্তি','জমা','বাহির','বিবরণ']];
-  sortedTxns().slice().reverse().filter(function(t){return t.type!=='founder'}).forEach(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};tr.push([t.date,T.label,(MM[t.memberId]||{}).name||'',t.period||'',T.dir>0?+t.amount:'',T.dir<0?+t.amount:'',t.note||''])});
+  sortedTxns().slice().reverse().filter(function(t){return t.type!=='founder'}).forEach(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};tr.push([t.date,T.label,(MM[t.memberId]||{}).name||'',t.period||'',T.dir>0?num0(t.amount):'',T.dir<0?num0(t.amount):'',t.note||''])});
   var fr2=founderRows();if(fr2.length){var fx=[['প্রতিষ্ঠাতা','মোট জমা','জমার মাস','প্রাপ্য মাস','বাকি মাস']];fr2.forEach(function(r){fx.push([r.m.name,r.total,r.paidMonths,r.expected,r.missing])});add('প্রতিষ্ঠাতা',fx,[22,14,12,14,12])}
   add('লেনদেন',tr,[12,24,22,16,14,14,30]);
   var TD={'সারাংশ':'তহবিলের সামগ্রিক চিত্র','মাসিক হিসাব':'মাসভিত্তিক জমা, বাহির ও ব্যালেন্স','সদস্য':'সদস্যভিত্তিক সঞ্চয় ও ঋণের অবস্থা','প্রতিষ্ঠাতা':'প্রতিষ্ঠাতাদের জমার হিসাব','লেনদেন':'সকল লেনদেনের বিস্তারিত তালিকা'};
@@ -2524,7 +2533,7 @@ var PN={bkash:'বিকাশ',nagad:'নগদ',rocket:'রকেট',bank:'�
 var L=(S.pays||[]).map(function(p){var ts=+p.done||+p.at||0,x=new Date(ts);return Object.assign({},p,{ds:x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate()),ts:ts})}).filter(function(p){var dt=p.ds;
 return sc==='year'?dt.slice(0,4)===String(r.year):sc==='month'?dt.slice(0,7)===r.month:sc==='day'?dt===r.day:sc==='range'?(dt>=lo&&dt<=hi):true}).filter(function(p){return !mem||rpHas(r,p.memberId)}).sort(function(a,b){return a.ts-b.ts});
 d.heads=['তারিখ','সদস্য','মাধ্যম','ট্রানজেকশন আইডি','কিস্তি নং','কিস্তির টাকা','জরিমানা','চার্জ','মোট','নিশ্চিতকরণ'];d.num=[5,6,7,8];var T=[0,0,0,0];
-d.rows=L.map(function(p){var v=[+p.base||0,+p.fine||0,+p.fee||0,+p.total||0];v.forEach(function(x,i){T[i]+=x});return [dateLabel(p.ds),p.name||'',PN[p.method]||'',p.trx||'',bn(+p.k||0),v[0],v[1],v[2],v[3],p.auto?'অটো মিল':'হাতে']});
+d.rows=L.map(function(p){var v=[num0(p.base),num0(p.fine),num0(p.fee),num0(p.total)];v.forEach(function(x,i){T[i]+=x});return [dateLabel(p.ds),p.name||'',PN[p.method]||'',p.trx||'',bn(+p.k||0),v[0],v[1],v[2],v[3],p.auto?'অটো মিল':'হাতে']});
 d.foot=['মোট','','','','',T[0],T[1],T[2],T[3],''];var mn=rpNames(r);
 var pl=sc==='year'?bn(+r.year)+' সাল':sc==='month'?monthLabel(r.month):sc==='day'?dateLabel(r.day):sc==='range'?dateLabel(lo)+' থেকে '+dateLabel(hi==='9999-12-31'?todayStr():hi):'সব সময়';d.title='পেমেন্ট হিস্টরি — '+(mem?mn+' ('+pl+')':pl);
 d.key=mem?'pay-member':'pay-'+(sc==='year'?String(r.year):sc==='month'?r.month:sc==='day'?r.day:sc)}
@@ -2538,7 +2547,7 @@ function rpBuild(fs){
     var T=[0,0,0,0,0];
     S.loans.slice().sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)}).forEach(function(l){if(mem&&!rpHas(r,l.memberId))return;
       var inf=loanInfo(l),done=inf.cnt>=(+l.months)&&inf.rest<=0;if(sc==='loansdone'&&!done)return;var m=MM[l.memberId];
-      var v=[+l.amount||0,+l.interest||0,+l.total||0,inf.paid,inf.rest];v.forEach(function(x,i){T[i]+=x});
+      var v=[num0(l.amount),num0(l.interest),num0(l.total),inf.paid,inf.rest];v.forEach(function(x,i){T[i]+=x});
       d.rows.push([m?m.name:'',dateLabel(todayDate(l)),+l.months,+l.rate||0,v[0],v[1],v[2],v[3],v[4],done?'✅ শোধ সম্পূর্ণ':'চলমান'])});
     d.foot=['মোট','','','',T[0],T[1],T[2],T[3],T[4],''];
   }else{
@@ -2547,7 +2556,7 @@ function rpBuild(fs){
       return sc==='year'?dt.slice(0,4)===String(r.year):sc==='month'?dt.slice(0,7)===r.month:sc==='day'?dt===r.day:sc==='range'?(dt>=lo&&dt<=hi):true}).filter(function(t){return !mem||rpHas(r,t.memberId)});
     d.heads=['তারিখ','ধরন','নাম','জমা','বাহির','প্রতিষ্ঠাতা ফান্ড','বিবরণ'];d.num=[3,4,5];
     var a=0,b=0,c=0;
-    d.rows=list.map(function(t){var TT=TYPES[t.type]||{label:t.type,dir:1},x=+t.amount||0,f=t.type==='founder';
+    d.rows=list.map(function(t){var TT=TYPES[t.type]||{label:t.type,dir:1},x=num0(t.amount),f=t.type==='founder';
       if(f)c+=x;else if(TT.dir>0)a+=x;else b+=x;
       return [dateLabel(t.date),TT.label,(MM[t.memberId]||{}).name||'',(!f&&TT.dir>0)?x:'',TT.dir<0?x:'',f?x:'',t.note||'']});
     d.foot=['মোট','','',a,b,c,'নিট (জমা − বাহির): '+money(a-b)];
@@ -2942,11 +2951,12 @@ function buildPass(m){
   var o=dOrg(),no=showNo(m.memberNo)||'—',lg=(typeof LOGO_DATA!=='undefined'&&LOGO_DATA)?LOGO_DATA:'',PER=16,pn=0,P=[];
   var dd=function(d){return d?bn(d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4)):''},am=function(n){return bn(Math.round(n).toLocaleString('en-US'))};
   var tx=S.txns.filter(function(t){return t.memberId===m.id}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
-  var sv=[],ln=[],bal=+m.opening||0,lb=0;
+  var sv=[],ln=[],bal=num0(m.opening),lb=0;
   if(bal>0)sv.push({d:m.joined||'',p:'আগের জমা',i:bal,o:0,b:bal});
-  tx.forEach(function(t){var a=+t.amount||0;
+  tx.forEach(function(t){var a=num0(t.amount);
     if(t.type==='saving'){bal+=a;sv.push({d:t.date,p:t.period?monthLabel(t.period):'জমা',i:a,o:0,b:bal})}
     else if(t.type==='withdraw'){bal-=a;sv.push({d:t.date,p:'সঞ্চয় ফেরত',i:0,o:a,b:bal})}
+    else if(t.type==='founder'){bal+=a;sv.push({d:t.date,p:t.period?monthLabel(t.period):'প্রতিষ্ঠাতা জমা',i:a,o:0,b:bal})}
     else if(t.type==='loan_out'){lb+=a;ln.push({d:t.date,p:'ঋণ গ্রহণ',i:a,o:0,b:lb})}
     else if(t.type==='loan_in'){lb-=a;ln.push({d:t.date,p:t.instNo?'কিস্তি '+bn(t.instNo):'ঋণ পরিশোধ',i:0,o:a,b:lb})}});
   var RB=['#ff4d6d','#ff9f1c','#ffd000','#3ddc84','#38d0ff','#6c8cff','#b66cff','#ff5fd7'],ri=0;
@@ -2957,8 +2967,9 @@ function buildPass(m){
       for(var i=0;i<PER;i++){var r=ch[i];trs+=r?'<tr><td>'+dd(r.d)+'</td><td class="l">'+esc(r.p)+'</td><td class="n">'+(r.i?am(r.i):'')+'</td><td class="n">'+(r.o?am(r.o):'')+'</td><td class="n"><b>'+am(r.b)+'</b></td><td></td></tr>':'<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>'}
       out+=pg('in',hd(t,e)+'<div class="bd"><table class="lt"><tr><th>তারিখ<i>Date</i></th><th>বিবরণ<i>Particulars</i></th><th>'+h[0]+'</th><th>'+h[1]+'</th><th>'+h[2]+'</th><th>স্বাক্ষর<i>Sign</i></th></tr>'+trs+'</table></div>')}return out}
   var s=(typeof C!=='undefined'&&C&&C.ms&&C.ms[m.id])||{saved:0,withdrawn:0,taken:0,repaid:0};
+  if(m.founder)s=Object.assign({},s,{saved:s.saved+(s.f||0)});
   var logo=lg?'<img class="lgo" src="'+lg+'" alt="" onerror="this.style.display=\'none\'">':'';
-  P.push(pg('cv','<div class="rb"></div><div class="cvi">'+logo+'<div class="on">'+esc(o.n)+'</div><div class="oe">UNITY IS OUR STRENGTH</div><div class="dv"></div><div class="pt">সদস্য পাসবই</div><div class="pe">MEMBER PASSBOOK</div><div class="idb"><small>সদস্য আইডি · Member ID</small><b translate="no">'+esc(no)+'</b><span>'+esc(m.name)+(m.nameEn?' · '+esc(m.nameEn):'')+'</span></div><div class="sv">সঞ্চয় · ঋণ · কিস্তি</div></div>',false));
+  P.push(pg('cv','<div class="rb"></div><div class="cvi">'+logo+'<div class="on">'+esc(o.n)+'</div><div class="oe">UNITY IS OUR STRENGTH</div><div class="dv"></div><div class="pt">'+(m.founder?'প্রতিষ্ঠাতা পাসবই':'সদস্য পাসবই')+'</div><div class="pe">'+(m.founder?'FOUNDER PASSBOOK':'MEMBER PASSBOOK')+'</div><div class="idb"><small>সদস্য আইডি · Member ID</small><b translate="no">'+esc(no)+'</b><span>'+esc(m.name)+(m.nameEn?' · '+esc(m.nameEn):'')+'</span></div><div class="sv">সঞ্চয় · ঋণ · কিস্তি</div></div>',false));
   var RC2=['#ff2d55','#ff9500','#e6b800','#1fb34f','#00a6d6','#3a5bff','#9b2cff','#e0209f'],rn=0;
   var ru=function(t,e){var c=RC2[rn%RC2.length];rn++;return '<div class="ru"><em style="background:'+c+'">'+bn(rn)+'</em><p>'+t+'<i>'+e+'</i></p></div>'};
   P.push(pg('in',hd('পাসবই ও সঞ্চয়ের নিয়ম','Passbook &amp; Savings Rules')+'<div class="bd">'
@@ -2983,8 +2994,8 @@ function buildPass(m){
    +'</div>'));
   var phb=okPhoto(m.photo)?'<img src="'+m.photo+'" alt="">':'<span>ছবি<br>Photo</span>';
   P.push(pg('in',hd('সদস্যের তথ্য','Member Information')+'<div class="bd"><div class="ph">'+phb+'</div><div class="rs">'+row('সদস্য আইডি','Member ID',no)+row('নাম','Name',m.name)+row('পিতার নাম','Father',m.father)+row('মাতার নাম','Mother',m.mother)+'</div><div style="clear:both"></div>'+row('মোবাইল','Mobile',m.phone)+row('NID / জন্মনিবন্ধন','NID / Birth Reg.',m.nid)+row('রক্তের গ্রুপ','Blood Group',m.blood)+row('ঠিকানা','Address',window.ekTidyAddr?ekTidyAddr(m.addr):m.addr)+row('যোগদান','Joined',m.joined?dateLabel(m.joined):'')+row('নমিনি','Nominee',[m.nomName,m.nomRel].filter(Boolean).join(' · '))+'<div class="sgn"><span>ক্যাশিয়ার<i>Cashier</i></span><span>সভাপতি<i>President</i></span></div></div>'));
-  P.push(led('সঞ্চয় হিসাব','Savings Ledger',sv,['জমা<i>Deposit</i>','উত্তোলন<i>Withdraw</i>','জের<i>Balance</i>'],3));
-  P.push(led('ঋণ হিসাব','Loan Ledger',ln,['ঋণ<i>Loan</i>','আদায়<i>Repaid</i>','বাকি<i>Due</i>'],1));
+  P.push(led(m.founder?'প্রতিষ্ঠাতা জমা হিসাব':'সঞ্চয় হিসাব',m.founder?'Founder Deposit Ledger':'Savings Ledger',sv,['জমা<i>Deposit</i>','উত্তোলন<i>Withdraw</i>','জের<i>Balance</i>'],3));
+  if(!m.founder||ln.length)P.push(led('ঋণ হিসাব','Loan Ledger',ln,['ঋণ<i>Loan</i>','আদায়<i>Repaid</i>','বাকি<i>Due</i>'],1));
   var cnt=P.join('').split('<section').length-1+1;
   while(cnt%4){var ls='';for(var q=0;q<20;q++)ls+='<div class="nl"></div>';P.push(pg('in',hd('নোট','Notes')+'<div class="bd">'+ls+'</div>'));cnt++}
   P.push(pg('cv bk','<div class="rb"></div><div class="cvi">'+logo+'<div class="on">'+esc(o.n)+'</div><div class="oe">UNITY IS OUR STRENGTH</div><div class="dv"></div><div class="pl"><div><b>সততা</b><i>Honesty</i></div><div><b>স্বচ্ছতা</b><i>Transparency</i></div><div><b>একতা</b><i>Unity</i></div></div><div class="ad">'+(o.a?esc(o.a)+'<br>':'')+(o.p?'📞 '+esc(o.p)+'<br>':'')+(o.r?'নিবন্ধন নং: '+esc(o.r):'')+'</div><div class="tg">একতাই আমাদের শক্তি</div></div>',false));
@@ -3050,12 +3061,12 @@ var DOCS={
    return '<div class="pair">'+front+back+'</div>'}).join('');
   return ['id-card'+(list.length===1?'-'+String(list[0].memberNo||String(list[0].id).slice(-5)).replace(/[^\w\-]/g,''):'')+'.html','<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>আইডি কার্ড</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap"><style>'+css+'</style></head><body><div class="bar"><button onclick="window.print()">প্রিন্ট / PDF করুন</button></div>'+cards+FITJS+'</body></html>']},
  form:function(id){var m=MM[id];if(!m)return;var o=dOrg();return ['membership-form.html',dPage('সদস্যপদ আবেদন ফরম','<div class="ph">'+(okPhoto(m.photo)?'<img src="'+m.photo+'" alt="" style="width:100%;height:100%;object-fit:cover">':'ছবি')+'</div><p>আমি '+esc(m.name)+', সমিতির সদস্য হওয়ার জন্য আবেদন করছি। আমি সমিতির সকল নিয়মাবলি মেনে চলব এবং নিচের তথ্য সত্য বলে ঘোষণা করছি।</p>'+dKv(pfRows(m))+dSign(['সদস্যের স্বাক্ষর','নমিনির স্বাক্ষর',o.ca,o.pr],m.sig),'MF-'+String(m.id).slice(-5).toUpperCase())]},
- stmt:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=overdue(m);
-  var R0=S.dcR||{},list=S.txns.filter(function(t){var d=t.date||'';return t.memberId===id&&t.type!=='founder'&&(!R0.from||d>=R0.from)&&(!R0.to||d<=R0.to)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
-  return ['statement-'+id.slice(-5)+'.html',dPage('সদস্যের হিসাব বিবরণী',dKv([['নাম',m.name],['মোবাইল',m.phone],['মোট জমা',money(s.saved)],['সঞ্চয় ফেরত',money(s.withdrawn)],['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ নিয়েছেন',money(s.taken)],['ঋণ বাকি',money(s.taken-s.repaid)],['কিস্তি বকেয়া',od?money(od.due):'']].concat(R0.from||R0.to?[['তালিকার সময়কাল',(R0.from?dateLabel(R0.from):'শুরু থেকে')+' — '+(R0.to?dateLabel(R0.to):'আজ পর্যন্ত')]]:[]))+'<h3>লেনদেনের তালিকা</h3>'+(list.length?dTbl(['তারিখ','খাত ও বিবরণ','জমা','বাহির'],list.map(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};return [dateLabel(t.date),esc(T.label+(t.note?' · '+t.note:'')),T.dir>0?money(t.amount):'',T.dir<0?money(t.amount):'']}),[2,3]):'<p>কোনো লেনদেন নেই।</p>')+dSign([o_().ca,o_().pr]))]},
- nodue:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=overdue(m);
+ stmt:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=m.founder?fOd(m):overdue(m);
+  var R0=S.dcR||{},list=S.txns.filter(function(t){var d=t.date||'';return t.memberId===id&&(t.type!=='founder'||(MM[id]&&MM[id].founder))&&(!R0.from||d>=R0.from)&&(!R0.to||d<=R0.to)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
+  return ['statement-'+id.slice(-5)+'.html',dPage(m.founder?'প্রতিষ্ঠাতার হিসাব বিবরণী':'সদস্যের হিসাব বিবরণী',dKv(stHead(m,s,od).concat(R0.from||R0.to?[['তালিকার সময়কাল',(R0.from?dateLabel(R0.from):'শুরু থেকে')+' — '+(R0.to?dateLabel(R0.to):'আজ পর্যন্ত')]]:[]))+'<h3>লেনদেনের তালিকা</h3>'+(list.length?dTbl(['তারিখ','খাত ও বিবরণ','জমা','বাহির'],list.map(function(t){var T=TYPES[t.type]||{label:t.type,dir:1};return [dateLabel(t.date),esc(T.label+(t.note?' · '+t.note:'')),T.dir>0?money(t.amount):'',T.dir<0?money(t.amount):'']}),[2,3]):'<p>কোনো লেনদেন নেই।</p>')+dSign([o_().ca,o_().pr]))]},
+ nodue:function(id){var m=MM[id];if(!m)return;var s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0},od=m.founder?fOd(m):overdue(m);
   if(s.taken-s.repaid>0||(od&&od.due>0))throw new Error('এখনো ঋণ বা কিস্তি বাকি আছে, তাই সনদ হবে না');
-  return ['no-due-'+id.slice(-5)+'.html',dPage('বকেয়াহীন সনদ','<p style="margin:18px 0">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+(m.addr?', ঠিকানা: '+esc(m.addr):'')+', আমাদের সমিতির একজন সদস্য। আজ '+dateLabel(todayStr())+' তারিখ পর্যন্ত তাঁর নামে সমিতির কোনো ঋণ বা মাসিক কিস্তি বকেয়া নেই।</p>'+dKv([['মোট জমা',money(s.saved)],['মোট ঋণ গ্রহণ',money(s.taken)],['ঋণ বাকি',money(0)]])+dSign([o_().ca,o_().pr]),'ND-'+id.slice(-5).toUpperCase())]},
+  return ['no-due-'+id.slice(-5)+'.html',dPage('বকেয়াহীন সনদ','<p style="margin:18px 0">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+(m.addr?', ঠিকানা: '+esc(m.addr):'')+', আমাদের সমিতির একজন সদস্য। আজ '+dateLabel(todayStr())+' তারিখ পর্যন্ত তাঁর নামে সমিতির কোনো ঋণ বা মাসিক কিস্তি বকেয়া নেই।</p>'+dKv([['মোট জমা',money(s.saved+(m.founder?(s.f||0):0))],['মোট ঋণ গ্রহণ',money(s.taken)],['ঋণ বাকি',money(0)]])+dSign([o_().ca,o_().pr]),'ND-'+id.slice(-5).toUpperCase())]},
  loan:function(id){var l=S.loans.filter(function(x){return x.id===id})[0];if(!l)return;var m=MM[l.memberId]||{},inf=loanInfo(l),o=dOrg(),cur=thisMonth();
   var gs=(l.gu||[]).map(function(g,i){var x=MM[g]||{};return '<h3>গ্যারান্টার '+bn(i+1)+'</h3>'+dKv([['নাম',x.name],['পিতার নাম',x.father],['NID',x.nid],['মোবাইল',x.phone],['ঠিকানা',x.addr]])}).join('');
   var sc=dTbl(['কিস্তি','মাস','কিস্তির টাকা','আসল','সুদ','অবস্থা'],inf.sc.map(function(r){return [bn(r.k),monthLabel(r.ym),money(r.inst),money(r.principal),money(r.interest),inf.paidK[r.k]?'পরিশোধিত':(r.ym<cur?'বকেয়া':'বাকি')]}),[2,3,4]);
@@ -3064,13 +3075,39 @@ var DOCS={
   return ['collection-'+ym+'.html',dPage('মাসিক আদায় তালিকা — '+monthLabel(ym),dTbl(['ক্রম','নাম','মোবাইল','কিস্তি','জমা','বাকি','স্বাক্ষর'],d.list.map(function(r,i){return [bn(i+1),esc(r.m.name),esc(r.m.phone||''),money(r.expected),money(r.paid),money(Math.max(0,r.expected-r.paid)),'']}).concat([['','<b>মোট</b>','','<b>'+money(d.expected)+'</b>','<b>'+money(d.collected)+'</b>','<b>'+money(Math.max(0,d.expected-d.collected))+'</b>','']]),[3,4,5])+dSign([o.ca,o.pr]))]},
  clr:function(id){var l=S.loans.filter(function(x){return x.id===id})[0];if(!l)return;var m=MM[l.memberId]||{},inf=loanInfo(l),o=dOrg();
   if(inf.rest>0)throw new Error('এই ঋণের কিস্তি এখনো বাকি ('+money(inf.rest)+'), তাই সনদ হবে না');
-  var sn='LC-'+String(l.id).slice(-5).toUpperCase(),ck=String((String(l.id)+(+l.total||0)).split('').reduce(function(a,c){return (a*31+c.charCodeAt(0))%99991},7)).padStart(5,'0');
+  var sn='LC-'+String(l.id).slice(-5).toUpperCase(),ck=String((String(l.id)+(num0(l.total))).split('').reduce(function(a,c){return (a*31+c.charCodeAt(0))%99991},7)).padStart(5,'0');
   return ['loan-clearance-'+String(l.id).slice(-5)+'.html',dPage('ঋণ পরিশোধ সনদ','<p style="margin:18px 0">এই মর্মে প্রত্যয়ন করা যাচ্ছে যে <b>'+esc(m.name||'')+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+', '+esc(o.n)+' থেকে গৃহীত নিচের ঋণ সম্পূর্ণ পরিশোধ করেছেন। এই ঋণে সমিতির আর কোনো পাওনা নেই।</p>'+dKv([['ঋণের পরিমাণ',money(l.amount)],['মোট ফেরত',money(l.total)],['পরিশোধিত',money(inf.paid)],['বাকি',money(0)],['কিস্তির সংখ্যা',bn(inf.cnt)+'টি'],['সনদের তারিখ',dateLabel(todayStr())],['যাচাই কোড',sn+'-'+ck]])+dSign([o.ca,o.pr]),sn)]},
- cert:function(id){var m=MM[id];if(!m)return;var o=dOrg();return ['membership-certificate-'+id.slice(-5)+'.html',dPage('সদস্যপদ সনদ','<p style="margin:18px 0;font-size:1.05em">এই মর্মে সনদ প্রদান করা যাচ্ছে যে <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+(m.addr?', ঠিকানা: '+esc(m.addr):'')+', <b>'+esc(o.n)+'</b>-এর একজন বৈধ সদস্য'+(m.joined?' (সদস্যপদ গ্রহণের তারিখ: '+dateLabel(m.joined)+')':'')+'।</p>'+dKv([['সদস্য নং',showNo(m.memberNo)||''],['মোবাইল',m.phone||''],['মাসিক কিস্তি',m.monthly?money(m.monthly):''],['সনদ প্রদানের তারিখ',dateLabel(todayStr())]])+dSign([o.ca,o.pr]),'MC-'+id.slice(-5).toUpperCase())]},
- notice:function(id){var m=MM[id];if(!m)return;var od=overdue(m);if(!od||!(od.due>0))throw new Error('এই সদস্যের কোনো কিস্তি বকেয়া নেই');var o=dOrg();return ['due-notice-'+id.slice(-5)+'.html',dPage('কিস্তি বকেয়া নোটিশ','<p>তারিখ: '+dateLabel(todayStr())+'</p><p>প্রতি,<br><b>'+esc(m.name)+'</b>'+(m.addr?'<br>'+esc(m.addr):'')+(m.phone?'<br>মোবাইল: '+esc(m.phone):'')+'</p><p><b>বিষয়: মাসিক কিস্তি বকেয়া সংক্রান্ত নোটিশ।</b></p><p>জনাব/জনাবা, আপনার নামে সমিতির মাসিক কিস্তি বকেয়া আছে। অনুগ্রহ করে দ্রুততম সময়ের মধ্যে বকেয়া পরিশোধ করার জন্য অনুরোধ করা যাচ্ছে।</p>'+dKv([['কিস্তির মাস',bn(od.months)+' মাস'],['প্রদেয়',money(od.expected)],['পরিশোধিত',money(od.paid)],['বকেয়া',money(od.due)]])+dSign([o.ca,o.pr]),'DN-'+id.slice(-5).toUpperCase())]},
- wd:function(id){var m=MM[id];if(!m)return;var o=dOrg(),s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0};return ['withdraw-request-'+id.slice(-5)+'.html',dPage('সঞ্চয় উত্তোলনের আবেদন','<p>বরাবর,<br>সভাপতি / ক্যাশিয়ার, '+esc(o.n)+'</p><p>আমি <b>'+esc(m.name)+'</b>, সমিতির সদস্য। নিচের হিসাব অনুযায়ী আমার সঞ্চয় থেকে টাকা উত্তোলনের জন্য আবেদন করছি।</p>'+dKv([['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ বাকি',money(s.taken-s.repaid)],['উত্তোলনের পরিমাণ','৳ ____________________'],['কারণ','______________________________'],['আবেদনের তারিখ',dateLabel(todayStr())]])+dSign(['আবেদনকারীর স্বাক্ষর',o.ca,o.pr]),'WR-'+id.slice(-5).toUpperCase())]},
- left:function(id){var m=MM[id];if(!m)return;var o=dOrg(),s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0};return ['leave-request-'+id.slice(-5)+'.html',dPage('সদস্যপদ ত্যাগের আবেদন','<p>বরাবর,<br>সভাপতি, '+esc(o.n)+'</p><p>আমি <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+', ব্যক্তিগত কারণে সমিতির সদস্যপদ ত্যাগ করতে ইচ্ছুক। আমার সকল হিসাব মিটিয়ে সদস্যপদ বাতিলের জন্য অনুরোধ করছি।</p>'+dKv([['নিট সঞ্চয়',money(s.saved-s.withdrawn)],['ঋণ বাকি',money(s.taken-s.repaid)],['ত্যাগের কারণ','______________________________'],['আবেদনের তারিখ',dateLabel(todayStr())]])+dSign(['আবেদনকারীর স্বাক্ষর',o.ca,o.pr]),'LR-'+id.slice(-5).toUpperCase())]},
- minutes:function(){var o=dOrg(),rows=[],i;for(i=1;i<=6;i++)rows.push([bn(i),'','','']);return ['meeting-minutes.html',dPage('সভার কার্যবিবরণী',dKv([['সভার তারিখ ও সময়',''],['স্থান',''],['সভাপতিত্ব করেন',''],['উপস্থিত সদস্য সংখ্যা','']])+'<h3>আলোচ্যসূচি ও সিদ্ধান্ত</h3>'+dTbl(['ক্রম','আলোচ্য বিষয়','সিদ্ধান্ত','দায়িত্বপ্রাপ্ত'],rows)+dSign(['লেখক',o.ca,o.pr]),'MM-'+String(Date.now()).slice(-5))]},
+ cert:function(id){var m=MM[id];if(!m)return;var o=dOrg();return ['membership-certificate-'+id.slice(-5)+'.html',dPage(m.founder?'প্রতিষ্ঠাতা সদস্য সনদ':'সদস্যপদ সনদ','<p style="margin:18px 0;font-size:1.05em">এই মর্মে সনদ প্রদান করা যাচ্ছে যে <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+(m.addr?', ঠিকানা: '+esc(m.addr):'')+', <b>'+esc(o.n)+'</b>-এর একজন বৈধ '+(m.founder?'প্রতিষ্ঠাতা ':'')+'সদস্য'+(m.joined?' (সদস্যপদ গ্রহণের তারিখ: '+dateLabel(m.joined)+')':'')+'।</p>'+dKv([['সদস্য নং',showNo(m.memberNo)||''],['মোবাইল',m.phone||''],(m.founder?['মাসিক প্রতিষ্ঠাতা জমা',num0(S.settings.founderAmount)?money(S.settings.founderAmount):'']:['মাসিক কিস্তি',m.monthly?money(m.monthly):'']),['সনদ প্রদানের তারিখ',dateLabel(todayStr())]])+dSign([o.ca,o.pr]),'MC-'+id.slice(-5).toUpperCase())]},
+ notice:function(id){var m=MM[id];if(!m)return;var od=m.founder?fOd(m):overdue(m);if(!od||!(od.due>0))throw new Error('এই সদস্যের কোনো কিস্তি বকেয়া নেই');var o=dOrg();return ['due-notice-'+id.slice(-5)+'.html',dPage('কিস্তি বকেয়া নোটিশ','<p>তারিখ: '+dateLabel(todayStr())+'</p><p>প্রতি,<br><b>'+esc(m.name)+'</b>'+(m.addr?'<br>'+esc(m.addr):'')+(m.phone?'<br>মোবাইল: '+esc(m.phone):'')+'</p><p><b>বিষয়: মাসিক কিস্তি বকেয়া সংক্রান্ত নোটিশ।</b></p><p>জনাব/জনাবা, আপনার নামে সমিতির মাসিক কিস্তি বকেয়া আছে। অনুগ্রহ করে দ্রুততম সময়ের মধ্যে বকেয়া পরিশোধ করার জন্য অনুরোধ করা যাচ্ছে।</p>'+dKv([['কিস্তির মাস',bn(od.months)+' মাস'],['প্রদেয়',money(od.expected)],['পরিশোধিত',money(od.paid)],['বকেয়া',money(od.due)]])+dSign([o.ca,o.pr]),'DN-'+id.slice(-5).toUpperCase())]},
+ wd:function(id){var m=MM[id];if(!m)return;var o=dOrg(),s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0};return ['withdraw-request-'+id.slice(-5)+'.html',dPage('সঞ্চয় উত্তোলনের আবেদন','<p>বরাবর,<br>সভাপতি / ক্যাশিয়ার, '+esc(o.n)+'</p><p>আমি <b>'+esc(m.name)+'</b>, সমিতির সদস্য। নিচের হিসাব অনুযায়ী আমার সঞ্চয় থেকে টাকা উত্তোলনের জন্য আবেদন করছি।</p>'+dKv(nsRows(m,s).concat([['ঋণ বাকি',money(s.taken-s.repaid)],['উত্তোলনের পরিমাণ','৳ ____________________'],['কারণ','______________________________'],['আবেদনের তারিখ',dateLabel(todayStr())]]))+dSign(['আবেদনকারীর স্বাক্ষর',o.ca,o.pr]),'WR-'+id.slice(-5).toUpperCase())]},
+ left:function(id){var m=MM[id];if(!m)return;var o=dOrg(),s=C.ms[id]||{saved:0,withdrawn:0,taken:0,repaid:0};return ['leave-request-'+id.slice(-5)+'.html',dPage('সদস্যপদ ত্যাগের আবেদন','<p>বরাবর,<br>সভাপতি, '+esc(o.n)+'</p><p>আমি <b>'+esc(m.name)+'</b>'+(m.father?', পিতা: '+esc(m.father):'')+', ব্যক্তিগত কারণে সমিতির সদস্যপদ ত্যাগ করতে ইচ্ছুক। আমার সকল হিসাব মিটিয়ে সদস্যপদ বাতিলের জন্য অনুরোধ করছি।</p>'+dKv(nsRows(m,s).concat([['ঋণ বাকি',money(s.taken-s.repaid)],['ত্যাগের কারণ','______________________________'],['আবেদনের তারিখ',dateLabel(todayStr())]]))+dSign(['আবেদনকারীর স্বাক্ষর',o.ca,o.pr]),'LR-'+id.slice(-5).toUpperCase())]},
+ minutes:function(){var o=dOrg(),rows=[],i;for(i=1;i<=6;i++)rows.push([bn(i),'','','']);return ['meeting-minutes.html',dPage('সভার কার্যবিবরণী',dKv([['সভার তারিখ ও সময়',''],['স্থান',''],['সভাপতিত্ব করেন',''],['উপস্থিত সদস্য সংখ্যা','']])+'<h3>আলোচ্যসূচি ও সিদ্ধান্ত</h3>'+dTbl(['ক্রম','আলোচ্য বিষয়','সিদ্ধান্ত','দায়িত্বপ্রাপ্ত'],rows)+dSign(['লেখক',o.ca,o.pr]),'MM-'+String(Date.now()).slice(-5))]},,
+ fcr:function(){var o=dOrg(),R=founderRows(),st=S.settings||{};if(!R.length)throw new Error('এখনো কোনো প্রতিষ্ঠাতা বাছা হয়নি');
+  var tot=0,mx=0,gmx=0,E=0,G={};
+  S.loans.forEach(function(l){var inf=null;try{inf=loanInfo(l)}catch(e){}(l.gu||[]).forEach(function(g){if(!g||g===l.memberId)return;var x=G[g]||(G[g]={n:0,amt:0,rest:0});x.n++;x.amt+=num0(l.amount);x.rest+=inf?num0(inf.rest):0})});
+  var D=R.map(function(r){var g=G[r.m.id]||{n:0,amt:0,rest:0},ds=[];S.txns.forEach(function(t){if(t.type==='founder'&&t.memberId===r.m.id&&t.date)ds.push(t.date)});ds.sort();
+   return {m:r.m,total:r.total,pm:r.paidMonths,ex:r.expected,miss:r.missing,reg:r.expected?Math.min(100,Math.round(r.paidMonths*100/r.expected)):null,g:g,last:ds.length?ds[ds.length-1]:''}});
+  D.forEach(function(d){tot+=d.total;if(d.total>mx)mx=d.total;if(d.g.n>gmx)gmx=d.g.n;if(d.ex)E=1});
+  D.forEach(function(d){var ea=0,po=0;if(E&&d.ex){ea+=d.pm/d.ex*50;po+=50}if(mx>0){ea+=d.total/mx*30;po+=30}if(gmx>0){ea+=d.g.n/gmx*20;po+=20}
+   d.sc=po?Math.round(ea*100/po):0;d.share=tot>0?d.total*100/tot:0;d.gr=d.sc>=85?['অত্যন্ত ভালো','#1A7A4F']:d.sc>=70?['ভালো','#1A7A4F']:d.sc>=50?['মধ্যম','#B7791F']:['উন্নতি দরকার','#B3402C']});
+  D.sort(function(a,b){return b.sc-a.sc||b.total-a.total||String(a.m.name).localeCompare(String(b.m.name),'bn')});
+  var bar=function(p,c){p=Math.max(0,Math.min(100,p));return '<span style="display:inline-block;width:64px;height:7px;background:#e3ece7;border-radius:4px;vertical-align:middle;margin-right:5px;overflow:hidden"><span style="display:block;height:100%;width:'+Math.round(p)+'%;background:'+c+'"></span></span>'+bn(Math.round(p))+'%'};
+  var rc=function(p){return p>=85?'#1A7A4F':p>=60?'#B7791F':'#B3402C'};
+  var tl=function(a,b,m){return '<div class="tile'+(m?' main':'')+'">'+a+'<b>'+b+'</b></div>'};
+  var regs0=D.filter(function(d){return d.reg!=null}),avg=regs0.length?Math.round(regs0.reduce(function(a,d){return a+d.reg},0)/regs0.length):null;
+  var top=D.slice().sort(function(a,b){return b.total-a.total})[0],reg1=regs0.slice().sort(function(a,b){return b.reg-a.reg||b.total-a.total})[0],gcount=D.filter(function(d){return d.g.n>0}).length;
+  var h='<div class="tiles">'+tl('মোট প্রতিষ্ঠাতা',bn(D.length)+' জন',1)+tl('মোট প্রতিষ্ঠাতা জমা',money(tot))+tl('গড় নিয়মিততা',avg==null?'—':bn(avg)+'%')+tl('জামিনদার হয়েছেন',bn(gcount)+' জন')+'</div>';
+  var ins=[];if(top&&top.total>0)ins.push('সর্বোচ্চ জমা: <b>'+esc(top.m.name)+'</b> ('+money(top.total)+')');if(reg1)ins.push('সবচেয়ে নিয়মিত: <b>'+esc(reg1.m.name)+'</b> ('+bn(reg1.reg)+'%)');
+  var per=(st.founderFrom&&st.founderTo)?' · জমার সময়কাল: '+monthLabel(st.founderFrom)+' থেকে '+monthLabel(st.founderTo):'';
+  h+='<div class="note">'+(ins.length?ins.join(' · ')+'<br>':'')+'রিপোর্টের তারিখ: '+dateLabel(todayStr())+per+'</div>';
+  h+='<h2>অবদানের র‍্যাংকিং</h2>'+dTbl(['ক্রম','প্রতিষ্ঠাতা','মোট জমা','মোট জমায় অংশ','জমার মাস','নিয়মিততা','জামিনদার','স্কোর','মূল্যায়ন'],D.map(function(d,i){return [bn(i+1),'<b>'+esc(d.m.name)+'</b>'+(d.m.active===false?' (নিষ্ক্রিয়)':'')+(d.m.desig?'<div style="font-size:.85em;color:#58675F">'+esc(d.m.desig)+'</div>':''),money(d.total),bar(d.share,'#0b5a3d'),d.ex?bn(d.pm)+' / '+bn(d.ex):'—',d.reg==null?'—':bar(d.reg,rc(d.reg)),d.g.n?bn(d.g.n)+' টি ঋণে':'—','<b>'+bn(d.sc)+'</b> / '+bn(100),'<b style="color:'+d.gr[1]+'">'+d.gr[0]+'</b>']}),[2,3,4,5,7])+'';
+  var gl=D.filter(function(d){return d.g.n>0}).sort(function(a,b){return b.g.amt-a.g.amt});
+  h+='<h2>জামিনদার হিসেবে ভূমিকা</h2>'+(gl.length?dTbl(['প্রতিষ্ঠাতা','ঋণের সংখ্যা','মোট ঋণ (জামিন দেওয়া)','এখনো বাকি'],gl.map(function(d){return [esc(d.m.name),bn(d.g.n)+' টি',money(d.g.amt),money(d.g.rest)]}),[1,2,3]):'<p>কোনো প্রতিষ্ঠাতা এখনো কোনো ঋণের জামিনদার হননি।</p>');
+  if(E){var ml=D.filter(function(d){return d.miss>0}).sort(function(a,b){return b.miss-a.miss});
+   h+='<h2>মনোযোগ প্রয়োজন (জমা বাকি)</h2>'+(ml.length?dTbl(['প্রতিষ্ঠাতা','বাকি মাস','আনুমানিক বাকি টাকা','সর্বশেষ জমা'],ml.map(function(d){var od=fOd(d.m);return [esc(d.m.name),bn(d.miss)+' মাস',od&&od.due>0?money(od.due):'—',d.last?dateLabel(d.last):'এখনো জমা নেই']}),[1,2]):'<p>সব প্রতিষ্ঠাতার জমা হালনাগাদ আছে — কারও কিছু বাকি নেই।</p>')}
+  h+='<h2>মূল্যায়নের মানদণ্ড ও সীমাবদ্ধতা</h2><div class="note">স্কোর (১০০ এর মধ্যে) = জমার নিয়মিততা ৫০ + জমার পরিমাণ ৩০ + জামিনদার ভূমিকা ২০। ৮৫ বা তার বেশি: অত্যন্ত ভালো · ৭০–৮৪: ভালো · ৫০–৬৯: মধ্যম · ৫০ এর নিচে: উন্নতি দরকার। কোনো মানদণ্ডের তথ্য না থাকলে (যেমন জমার সময়কাল ঠিক করা নেই) সেটি বাদ দিয়ে বাকিগুলো ১০০ তে মাপা হয়।<br><b>মনে রাখবেন:</b> মাঠপর্যায়ের কাজ — কে কত টাকা আদায় করলেন, কতজন নতুন সদস্য আনলেন, কে কত সময় দিলেন — এখন আলাদাভাবে লেখা হয় না, তাই এই রিপোর্টে ধরা হয়নি। প্রতিটি লেনদেনে "আদায়কারী" লিখে রাখলে পরে সেটিও যোগ করা যাবে।</div>';
+  h+=dSign([o.ca,o.pr]);var T='প্রতিষ্ঠাতা অবদান রিপোর্ট';
+  return ['founder-contribution-report.html',proDoc(T,h,{title:T,right:'তারিখ: '+dateLabel(todayStr()),sn:'FC-'+todayStr().replace(/-/g,''),land:true})]}
 };
 
 /* ---------- ফাঁকা ফরম (হাতে পূরণের জন্য) ---------- */
@@ -3340,7 +3377,7 @@ function viewDoc(){
   var mo=S.members.slice().sort(byName).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'}).join(''),
   lo=S.loans.slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).map(function(l){return '<option value="'+esc(l.id)+'">'+esc(mName(l.memberId))+' — '+money(l.amount)+'</option>'}).join(''),
   tx=sortedTxns().slice(0,60).map(function(t){return '<option value="'+esc(t.id)+'">'+dateLabel(t.date)+' · '+esc((TYPES[t.type]||{}).label||t.type)+(t.memberId?' · '+esc(mName(t.memberId)):'')+' · '+money(t.amount)+'</option>'}).join('');
-  var it=[['rcpt','🧾','রসিদ / ভাউচার','মাস বেছে নিন (ফাঁকা থাকলে সাম্প্রতিক ৬০টি), তারপর লেনদেন বাছুন','<input id="dc-rcpt-m" type="month" title="মাস বাছলে শুধু ওই মাসের লেনদেন আসবে" style="flex:1;min-width:140px"><select id="dc-rcpt">'+rcptOpts('')+'</select>'],['idc','🆔','আইডি কার্ড','একজন বা সব সক্রিয় সদস্যের','<select id="dc-idc"><option value="">— সদস্য বাছুন —</option><option value="*">একাধিক সদস্য বেছে নিন…</option>'+mo+'</select>'],['form','📝','সদস্যপদ আবেদন ফরম','সদস্যের সব তথ্যসহ','<select id="dc-form"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['stmt','📒','হিসাব বিবরণী','জমা, ঋণ ও লেনদেনের তালিকা','<select id="dc-stmt"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['nodue','✅','বকেয়াহীন সনদ','ঋণ ও কিস্তি বাকি না থাকলে','<select id="dc-nodue"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['loan','🤝','ঋণ চুক্তিপত্র','গ্যারান্টার, শর্ত ও কিস্তির সূচিসহ','<select id="dc-loan"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['sheet','📅','মাসিক আদায় তালিকা','স্বাক্ষরের ঘরসহ','<input id="dc-sheet" type="month" value="'+thisMonth()+'">'],['clr','🧾','ঋণ পরিশোধ সনদ','ঋণ সম্পূর্ণ শোধ হলে — যাচাই কোডসহ','<select id="dc-clr"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['cert','🏅','সদস্যপদ সনদ','সমিতির বৈধ সদস্য হিসেবে প্রত্যয়ন','<select id="dc-cert"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['notice','⚠️','কিস্তি বকেয়া নোটিশ','যে সদস্যের কিস্তি বকেয়া আছে তাঁর জন্য','<select id="dc-notice"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['wd','💸','সঞ্চয় উত্তোলনের আবেদন','হিসাবসহ, টাকার ঘর ফাঁকা','<select id="dc-wd"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['left','🚪','সদস্যপদ ত্যাগের আবেদন','হিসাবসহ আবেদনপত্র','<select id="dc-left"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['minutes','📝','সভার কার্যবিবরণী','ফাঁকা ছক — হাতে বা কম্পিউটারে পূরণের জন্য','<span class="muted" style="flex:1;align-self:center">কিছু বাছার দরকার নেই</span>']];
+  var it=[['rcpt','🧾','রসিদ / ভাউচার','মাস বেছে নিন (ফাঁকা থাকলে সাম্প্রতিক ৬০টি), তারপর লেনদেন বাছুন','<input id="dc-rcpt-m" type="month" title="মাস বাছলে শুধু ওই মাসের লেনদেন আসবে" style="flex:1;min-width:140px"><select id="dc-rcpt">'+rcptOpts('')+'</select>'],['idc','🆔','আইডি কার্ড','একজন বা সব সক্রিয় সদস্যের','<select id="dc-idc"><option value="">— সদস্য বাছুন —</option><option value="*">একাধিক সদস্য বেছে নিন…</option>'+mo+'</select>'],['form','📝','সদস্যপদ আবেদন ফরম','সদস্যের সব তথ্যসহ','<select id="dc-form"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['stmt','📒','হিসাব বিবরণী','জমা, ঋণ ও লেনদেনের তালিকা','<select id="dc-stmt"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['nodue','✅','বকেয়াহীন সনদ','ঋণ ও কিস্তি বাকি না থাকলে','<select id="dc-nodue"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['loan','🤝','ঋণ চুক্তিপত্র','গ্যারান্টার, শর্ত ও কিস্তির সূচিসহ','<select id="dc-loan"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['sheet','📅','মাসিক আদায় তালিকা','স্বাক্ষরের ঘরসহ','<input id="dc-sheet" type="month" value="'+thisMonth()+'">'],['clr','🧾','ঋণ পরিশোধ সনদ','ঋণ সম্পূর্ণ শোধ হলে — যাচাই কোডসহ','<select id="dc-clr"><option value="">— ঋণ বাছুন —</option>'+lo+'</select>'],['cert','🏅','সদস্যপদ সনদ','সমিতির বৈধ সদস্য হিসেবে প্রত্যয়ন','<select id="dc-cert"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['notice','⚠️','কিস্তি বকেয়া নোটিশ','যে সদস্যের কিস্তি বকেয়া আছে তাঁর জন্য','<select id="dc-notice"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['wd','💸','সঞ্চয় উত্তোলনের আবেদন','হিসাবসহ, টাকার ঘর ফাঁকা','<select id="dc-wd"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['left','🚪','সদস্যপদ ত্যাগের আবেদন','হিসাবসহ আবেদনপত্র','<select id="dc-left"><option value="">— সদস্য বাছুন —</option>'+mo+'</select>'],['minutes','📝','সভার কার্যবিবরণী','ফাঁকা ছক — হাতে বা কম্পিউটারে পূরণের জন্য','<span class="muted" style="flex:1;align-self:center">কিছু বাছার দরকার নেই</span>'],['fcr','🏆','প্রতিষ্ঠাতা অবদান রিপোর্ট','মূলধন জমা, নিয়মিততা ও জামিনদার ভূমিকা — র‍্যাংক ও স্কোরসহ','<span class="muted" style="flex:1;align-self:center">কিছু বাছার দরকার নেই</span>']];
   return '<div class="stack"><div class="page-head"><h1>📄 অফিস নথিপত্র</h1>'+(S.owner?'<button class="btn ghost" data-act="settings">ঠিকানা ও স্বাক্ষর ঠিক করুন</button>':'')+'</div><div class="notice">সমিতির নাম, ঠিকানা, তারিখ, সদস্যের তথ্য ও টাকা নিজে থেকে বসে যায়। ডাউনলোডের আগে ফাইলের ফরম্যাট বেছে নিন — PDF, Word, Excel, JPG, PNG বা HTML।</div>'+it.map(function(x){return '<div class="card"><h2>'+x[1]+' '+x[2]+'</h2><div class="sub">'+x[3]+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+dcX(x[0])+x[4].replace('<select','<select style="flex:1;min-width:160px"')+'</div><div style="display:flex;gap:8px;margin-top:10px"><select id="df-'+x[0]+'" class="dfmt" style="flex:1;min-width:0" aria-label="ফাইলের ফরম্যাট">'+dfOpts()+'</select><button class="btn" data-act="doc-go" data-k="'+x[0]+'">⬇️ ডাউনলোড</button></div><button class="btn ghost" data-act="doc-blank" data-k="'+x[0]+'" style="width:100%;margin-top:8px">📄 ফাঁকা ফরম (হাতে পূরণের জন্য)</button></div>'}).join('')+'</div>';
 }
 
@@ -3375,7 +3412,7 @@ document.addEventListener('click',function(e){
   else if(a==='rcpt')docRun('rcpt',id);
   else if(a==='loan-doc')docRun('loan',id);
   else if(a==='doc-blank'){docRun(b.dataset.k,null,dfGet(b.dataset.k),true)}
-  else if(a==='doc-go'){var dk=b.dataset.k,de=$('#dc-'+dk),dv=de?de.value:'';if(dk==='idc'){if(dv==='*')openIdPicker();else if(!dv)toast('আগে সদস্য বাছুন','err');else docRun('idc',[dv],dfGet('idc'))}else if(!dv&&dk!=='sheet'&&dk!=='minutes'){toast('আগে বাছুন','err')}else{S.dcR=(dk==='stmt')?dcRange('stmt'):null;docRun(dk,dv,dfGet(dk))}}
+  else if(a==='doc-go'){var dk=b.dataset.k,de=$('#dc-'+dk),dv=de?de.value:'';if(dk==='idc'){if(dv==='*')openIdPicker();else if(!dv)toast('আগে সদস্য বাছুন','err');else docRun('idc',[dv],dfGet('idc'))}else if(!dv&&dk!=='sheet'&&dk!=='minutes'&&dk!=='fcr'){toast('আগে বাছুন','err')}else{S.dcR=(dk==='stmt')?dcRange('stmt'):null;docRun(dk,dv,dfGet(dk))}}
   else if(a==='nphoto-clear'){var nfm=b.closest('form');if(nfm){nfm.elements.nomPhoto.value='';var pv1=$('#p-nprev');if(pv1){pv1.removeAttribute('src');pv1.style.visibility='hidden'}}}
   else if(a==='sig-clear'){var sn0=b.dataset.n,sf0=b.closest('form');if(sf0&&sf0.elements[sn0]){sf0.elements[sn0].value='';var sp0=document.getElementById('sg-'+sn0);if(sp0){sp0.removeAttribute('src');sp0.style.visibility='hidden'}}}
   else if(a==='photo-clear'){var pfm=b.closest('form');if(pfm){pfm.elements.photo.value='';var pv0=$('#p-prev');if(pv0){pv0.removeAttribute('src');pv0.style.visibility='hidden'}}}
@@ -3495,7 +3532,7 @@ function viewOvd(){
 
 /* ---------- বার্ষিক মুনাফা বণ্টন (লভ্যাংশ) ---------- */
 function dvYears(){var y={};S.txns.forEach(function(t){if(t.date)y[t.date.slice(0,4)]=1});y[thisMonth().slice(0,4)]=1;return Object.keys(y).sort().reverse()}
-function dvAuto(y){var inc=0,exp=0;S.txns.forEach(function(t){if((t.date||'').slice(0,4)!==y)return;if(t.type==='income'||t.type==='interest'||t.type==='fine')inc+=+t.amount||0;else if(t.type==='expense')exp+=+t.amount||0});return {inc:inc,exp:exp,net:inc-exp}}
+function dvAuto(y){var inc=0,exp=0;S.txns.forEach(function(t){if((t.date||'').slice(0,4)!==y)return;if(t.type==='income'||t.type==='interest'||t.type==='fine')inc+=num0(t.amount);else if(t.type==='expense')exp+=num0(t.amount)});return {inc:inc,exp:exp,net:inc-exp}}
 function dvRows(profit){
   var rows=[],tot=0;regs().forEach(function(m){var s=C.ms[m.id];if(!s)return;var sv=s.saved-s.withdrawn;if(sv>0){rows.push({m:m,sv:sv});tot+=sv}});
   rows.sort(function(a,b){return b.sv-a.sv});
