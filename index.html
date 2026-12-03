@@ -537,7 +537,7 @@ html{-webkit-tap-highlight-color:transparent}
       <button class="tab x-out" role="tab" type="button" data-tab="rep" aria-selected="false">📈 রিপোর্ট</button>
       <button class="tab x-out" role="tab" type="button" data-tab="div" aria-selected="false">🎁 মুনাফা বণ্টন</button>
       <button class="tab x-out" role="tab" type="button" data-tab="doc" id="tab-doc" aria-selected="false" hidden>📄 নথিপত্র</button>
-      <button class="tab x-out" role="tab" type="button" data-tab="rules" aria-selected="false">📖 নিয়মাবলি</button>
+      <button class="tab x-out" role="tab" type="button" data-tab="rules" aria-selected="false">নিয়মাবলি</button>
       <button class="tab x-out" role="tab" type="button" data-tab="pend" id="tab-pend" aria-selected="false" hidden>📨 অনুমোদন</button>
       <button class="tab x-out" role="tab" type="button" data-tab="log" id="tab-log" aria-selected="false" hidden>📜 কার্যকলাপ</button>
     </nav>
@@ -3289,23 +3289,25 @@ var DEFAULT_RULES="স্লোগান: 💪 একতাই আমাদে�
 S.rules={text:null,at:0,by:''};
 function rulesText(){return (S.rules.text==null||!String(S.rules.text).trim())?DEFAULT_RULES:S.rules.text}
 function rulesHtml(t){
-  var out='',lines=String(t).split(/\r?\n/);
+  if(!document.getElementById('rlcss')){var st=document.createElement('style');st.id='rlcss';st.textContent='.rl{padding:16px 16px 12px}.rl-t{text-align:center;padding-bottom:12px;margin-bottom:6px;border-bottom:2px solid var(--accent)}.rl-t small{display:block;letter-spacing:.18em;font-size:.7rem;color:var(--muted)}.rl-t b{display:block;font-size:1.2rem;margin-top:4px}.rl-h{display:flex;align-items:center;gap:10px;margin:22px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--line,#d5ddd8);font-weight:700;font-size:1.05rem}.rl-h span{flex:none;min-width:1.9em;height:1.9em;border-radius:6px;background:var(--accent);color:var(--accent-ink,#fff);display:grid;place-items:center;font-size:.9rem}.rl-i{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,#e6ebe8);line-height:1.7;font-size:.95rem}.rl-i>b{flex:none;min-width:2.7em;color:var(--accent);font-weight:700}.rl-i strong{display:block}.rl-note{margin:16px 0 4px;padding:10px 12px;border-left:4px solid var(--accent);background:var(--surface2);border-radius:4px;font-size:.92rem;line-height:1.7}.rl-sl{text-align:center;margin:18px 0 6px;font-weight:700;color:var(--accent)}.rl-ft{margin-top:16px;padding-top:10px;border-top:1px solid var(--line,#d5ddd8);text-align:center;color:var(--muted);font-size:.8rem}';document.head.appendChild(st)}
+  var out='',c='',k=0,bd=function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})},lines=String(t).split(/\r?\n/);
   lines.forEach(function(raw){
     var l=raw.trim();if(!l)return;
-    if(/^স্লোগান\s*[:：]/.test(l)){out+='<div class="rules-slogan">'+esc(l.replace(/^স্লোগান\s*[:：]\s*/,''))+'</div>';return}
+    if(/^স্লোগান\s*[:：]/.test(l)){out+='<div class="rl-sl">'+esc(l.replace(/^স্লোগান\s*[:：]\s*/,''))+'</div>';return}
     if(/^[★*✦\-–—\s]{3,}$/.test(l)){out+='<div style="text-align:center;color:var(--muted);margin-top:14px">'+esc(l)+'</div>';return}
-    if(/^[১-৯০-৯1-9][০-৯0-9]*\s*[.।)]/.test(l)){out+='<h3 class="rules-h">'+esc(l.replace(/[.।]\s*$/,''))+'</h3>';return}
-    if(/^মনে রাখবেন/.test(l)){out+='<div class="rules-note">'+esc(l)+'</div>';return}
-    var i=l.indexOf(':');
-    if(i>0&&i<=40){out+='<div class="rules-i"><b>'+esc(l.slice(0,i))+':</b>'+esc(l.slice(i+1))+'</div>';return}
-    out+='<div class="rules-i">'+esc(l)+'</div>';
+    var hm=l.match(/^([১-৯০-৯1-9][০-৯0-9]*)\s*[.।)]\s*(.*)$/);
+    if(hm){c=hm[1];k=0;out+='<div class="rl-h"><span>'+esc(c)+'</span><div>'+esc(hm[2].replace(/[.।]\s*$/,''))+'</div></div>';return}
+    if(/^মনে রাখবেন/.test(l)){out+='<div class="rl-note">'+esc(l)+'</div>';return}
+    k++;var lab=c?c+'.'+bd(k):'•',i=l.indexOf(':');
+    if(i>0&&i<=40)out+='<div class="rl-i"><b>'+lab+'</b><div><strong>'+esc(l.slice(0,i))+'</strong>'+esc(l.slice(i+1).trim())+'</div></div>';
+    else out+='<div class="rl-i"><b>'+lab+'</b><div>'+esc(l)+'</div></div>';
   });
   return out;
 }
 function viewRules(){
-  var h='<div class="stack"><div class="page-head"><h1>📖 সমিতির নিয়মাবলি</h1>'+(S.owner?'<button class="btn sm" data-act="rules-edit">✏️ সম্পাদনা করুন</button>':'<span class="pill mute">👀 শুধু দেখা যাবে</span>')+'</div>';
-  h+='<div class="card">'+rulesHtml(rulesText())+'</div>';
-  if(S.rules.at)h+='<p class="sub" style="margin:0">সর্বশেষ বদল: '+esc(new Date(S.rules.at).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'}))+'</p>';
+  var h='<div class="stack"><div class="page-head"><h1>সমিতির নিয়মাবলি</h1>'+(S.owner?'<button class="btn sm" data-act="rules-edit">সম্পাদনা করুন</button>':'<span class="pill mute">শুধু দেখা যাবে</span>')+'</div>';
+  var body=rulesHtml(rulesText());
+  h+='<div class="card rl"><div class="rl-t"><small>নিয়মাবলি ও আচরণবিধি</small><b>'+esc(dOrg().n)+'</b></div>'+body+'<div class="rl-ft">'+(S.rules.at?'সর্বশেষ হালনাগাদ: '+esc(new Date(S.rules.at).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'})):'একতাই আমাদের শক্তি')+'</div></div>';
   return h+'</div>';
 }
 function rulesForm(){
@@ -3340,29 +3342,38 @@ function gotM(id){return S.members.filter(function(x){return x.id===id})[0]}
 
 function showNo(n){return window.__idEn?__idEn(n):String(n||'').replace(/^EK-/,'')}
 function buildPass(m){
-  var o=dOrg(),no=showNo(m.memberNo)||'—',lg=(typeof LOGO_DATA!=='undefined'&&LOGO_DATA)?LOGO_DATA:'',PER=16,pn=0,P=[];
+  var o=dOrg(),no=showNo(m.memberNo)||'—',lg=(typeof LOGO_DATA!=='undefined'&&LOGO_DATA)?LOGO_DATA:'',PER=15,pn=0,P=[];
   var dd=function(d){return d?bn(d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(2,4)):''},am=function(n){return bn(Math.round(n).toLocaleString('en-US'))};
   var tx=S.txns.filter(function(t){return t.memberId===m.id}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||((a.createdAt||0)-(b.createdAt||0))});
-  var sv=[],ln=[],bal=num0(m.opening),lb=0;
+  var sv=[],ln=[],bal=num0(m.opening),lb=0,fnm={},fem={};
+  tx.forEach(function(t){if(t.type==='fine'&&t.period)fnm[t.period]=(fnm[t.period]||0)+num0(t.amount)});
+  (S.pays||[]).forEach(function(p){if(p.memberId===m.id&&p.status==='confirmed'&&p.loanId&&p.k!=null){var kk=p.loanId+'_'+p.k;fem[kk]=(fem[kk]||0)+num0(p.fee)}});
   if(bal>0)sv.push({d:m.joined||'',p:'আগের জমা',i:bal,o:0,b:bal});
   tx.forEach(function(t){var a=num0(t.amount);
     if(t.type==='saving'){bal+=a;sv.push({d:t.date,p:t.period?monthLabel(t.period):'জমা',i:a,o:0,b:bal})}
     else if(t.type==='withdraw'){bal-=a;sv.push({d:t.date,p:'সঞ্চয় ফেরত',i:0,o:a,b:bal})}
     else if(t.type==='founder'){bal+=a;sv.push({d:t.date,p:t.period?monthLabel(t.period):'প্রতিষ্ঠাতা জমা',i:a,o:0,b:bal})}
     else if(t.type==='loan_out'){lb+=a;ln.push({d:t.date,p:'ঋণ গ্রহণ',i:a,o:0,b:lb})}
-    else if(t.type==='loan_in'){lb-=a;ln.push({d:t.date,p:t.instNo?'কিস্তি '+bn(t.instNo):'ঋণ পরিশোধ',i:0,o:a,b:lb})}});
-  var RB=['#ff4d6d','#ff9f1c','#ffd000','#3ddc84','#38d0ff','#6c8cff','#b66cff','#ff5fd7'],ri=0;
+    else if(t.type==='loan_in'){lb-=a;var ff=t.period?(fnm[t.period]||0):0;if(t.period)delete fnm[t.period];ln.push({d:t.date,p:t.instNo?'কিস্তি '+bn(t.instNo):'ঋণ পরিশোধ',i:0,o:a,f:ff,c:fem[t.loanId+'_'+t.instNo]||0,b:lb})}});
+  var RB=['#0b5a3d'],ri=0;
   var row=function(a,e,v){var c=RB[ri++%RB.length];return '<div class="r" style="border-left-color:'+c+'"><span>'+a+'<i>'+e+'</i></span><b>'+(v?esc(v):'—')+'</b></div>'};
   var hd=function(t,e){return '<div class="hd"><div><b>'+t+'</b><i>'+e+'</i></div><span translate="no">'+esc(no)+'</span></div><div class="who">'+esc(m.name)+'</div>'};
   var pg=function(cls,inner,foot){pn++;return '<section class="pg '+cls+'">'+inner+(foot===false?'':'<div class="ft"><span>'+esc(o.n)+'</span><span translate="no">Unity Is Our Strength</span><span>পৃষ্ঠা '+bn(pn)+'</span></div>')+'</section>'};
-  function led(t,e,rows,h,minP){var n=Math.max(minP,Math.ceil(rows.length/PER)),out='';for(var p=0;p<n;p++){var ch=rows.slice(p*PER,(p+1)*PER),trs='';
-      for(var i=0;i<PER;i++){var r=ch[i];trs+=r?'<tr><td>'+dd(r.d)+'</td><td class="l">'+esc(r.p)+'</td><td class="n">'+(r.i?am(r.i):'')+'</td><td class="n">'+(r.o?am(r.o):'')+'</td><td class="n"><b>'+am(r.b)+'</b></td><td></td></tr>':'<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>'}
-      out+=pg('in',hd(t,e)+'<div class="bd"><table class="lt"><tr><th>তারিখ<i>Date</i></th><th>বিবরণ<i>Particulars</i></th><th>'+h[0]+'</th><th>'+h[1]+'</th><th>'+h[2]+'</th><th>স্বাক্ষর<i>Sign</i></th></tr>'+trs+'</table></div>')}return out}
+  function led(t,e,rows,h,minP,x){var n=Math.max(minP,Math.ceil(rows.length/PER)),out='';for(var p=0;p<n;p++){var ch=rows.slice(p*PER,(p+1)*PER),trs='';
+      for(var i=0;i<PER;i++){var r=ch[i];trs+=r?'<tr><td>'+dd(r.d)+'</td><td class="l">'+esc(r.p)+'</td><td class="n">'+(r.i?am(r.i):'')+'</td><td class="n">'+(r.o?am(r.o):'')+'</td>'+(x?'<td class="n">'+(r.f?am(r.f):'')+'</td><td class="n">'+(r.c?am(r.c):'')+'</td>':'')+'<td class="n"><b>'+am(r.b)+'</b></td><td></td></tr>':'<tr><td></td><td></td><td></td><td></td><td></td><td></td>'+(x?'<td></td><td></td>':'')+'</tr>'}
+      out+=pg('in',hd(t,e)+'<div class="bd"><table class="lt'+(x?' x':'')+'"><tr><th>তারিখ<i>Date</i></th><th>বিবরণ<i>Particulars</i></th><th>'+h[0]+'</th><th>'+h[1]+'</th>'+(x?'<th>জরিমানা<i>Fine</i></th><th>চার্জ<i>Charge</i></th>':'')+'<th>'+h[2]+'</th><th>স্বাক্ষর<i>Sign</i></th></tr>'+trs+'</table><div class="tot">এই পাতার মোট — '+h[0].replace(/<i>.*<\/i>/,'')+': '+am(ch.reduce(function(a,r){return a+(r.i||0)},0))+' · '+h[1].replace(/<i>.*<\/i>/,'')+': '+am(ch.reduce(function(a,r){return a+(r.o||0)},0))+(x?' · জরিমানা: '+am(ch.reduce(function(a,r){return a+(r.f||0)},0))+' · চার্জ: '+am(ch.reduce(function(a,r){return a+(r.c||0)},0)):'')+'</div></div>')}return out}
   var s=(typeof C!=='undefined'&&C&&C.ms&&C.ms[m.id])||{saved:0,withdrawn:0,taken:0,repaid:0};
   if(m.founder)s=Object.assign({},s,{saved:s.saved+(s.f||0)});
   var logo=lg?'<img class="lgo" src="'+lg+'" alt="" onerror="this.style.display=\'none\'">':'';
   P.push(pg('cv','<div class="rb"></div><div class="cvi">'+logo+'<div class="on">'+esc(o.n)+'</div><div class="oe">UNITY IS OUR STRENGTH</div><div class="dv"></div><div class="pt">'+(m.founder?'প্রতিষ্ঠাতা পাসবই':'সদস্য পাসবই')+'</div><div class="pe">'+(m.founder?'FOUNDER PASSBOOK':'MEMBER PASSBOOK')+'</div><div class="idb"><small>সদস্য আইডি · Member ID</small><b translate="no">'+esc(no)+'</b><span>'+esc(m.name)+(m.nameEn?' · '+esc(m.nameEn):'')+'</span></div><div class="sv">সঞ্চয় · ঋণ · কিস্তি</div></div>',false));
-  var RC2=['#ff2d55','#ff9500','#e6b800','#1fb34f','#00a6d6','#3a5bff','#9b2cff','#e0209f'],rn=0;
+  var phb=okPhoto(m.photo)?'<img src="'+m.photo+'" alt="">':'<span>ছবি<br>Photo</span>';
+  P.push(pg('in',hd('সদস্যের তথ্য','Member Information')+'<div class="bd"><div class="ph">'+phb+'</div><div class="rs">'+row('সদস্য আইডি','Member ID',no)+row('নাম','Name',m.name)+row('পিতার নাম','Father',m.father)+row('মাতার নাম','Mother',m.mother)+'</div><div style="clear:both"></div>'+row('মোবাইল','Mobile',m.phone)+row('NID / জন্মনিবন্ধন','NID / Birth Reg.',m.nid)+row('রক্তের গ্রুপ','Blood Group',m.blood)+row('ঠিকানা','Address',window.ekTidyAddr?ekTidyAddr(m.addr):m.addr)+row('যোগদান','Joined',m.joined?dateLabel(m.joined):'')+row('নমিনি','Nominee',[m.nomName,m.nomRel].filter(Boolean).join(' · '))+'<div class="sgn"><span>ক্যাশিয়ার<i>Cashier</i></span><span>সভাপতি<i>President</i></span></div></div>'));
+  var nS=Math.max(3,Math.ceil(sv.length/PER)),nL=Math.max(1,Math.ceil(ln.length/PER)),hasL=(!m.founder||ln.length>0),pS=7,pL=pS+nS,pN=pL+(hasL?nL:0);
+  var ti=function(t,e,p){return '<div class="tc"><span>'+t+'<i>'+e+'</i></span><b>'+bn(p)+'</b></div>'};
+  P.push(pg('in',hd('সূচিপত্র','Contents')+'<div class="bd">'+ti('সদস্যের পরিচিতি','Member Information',2)+ti('সূচিপত্র','Contents',3)+ti('হিসাবের সারসংক্ষেপ','Account Summary',4)+ti('পাসবই ও সঞ্চয়ের নিয়ম','Passbook &amp; Savings Rules',5)+ti('ঋণ ও সদস্যপদের নিয়ম','Loan &amp; Membership Rules',6)+ti(m.founder?'প্রতিষ্ঠাতা জমা হিসাব':'সঞ্চয় হিসাব','Savings Ledger',pS)+(hasL?ti('ঋণ ও কিস্তি হিসাব','Loan &amp; Installment Ledger',pL):'')+ti('নোট','Notes',pN)+'</div>'));
+  var sum=function(a,k){return a.reduce(function(x,r){return x+(r[k]||0)},0)};
+  P.push(pg('in',hd('হিসাবের সারসংক্ষেপ','Account Summary')+'<div class="bd">'+row('মোট জমা','Total Deposits',am(sum(sv,'i')))+row('মোট উত্তোলন','Total Withdrawn',am(sum(sv,'o')))+row('বর্তমান সঞ্চয় স্থিতি','Current Savings Balance',am(bal))+row('মোট ঋণ গ্রহণ','Total Loan Taken',am(sum(ln,'i')))+row('মোট ঋণ আদায়','Total Repaid',am(sum(ln,'o')))+row('ঋণের বাকি','Loan Outstanding',am(lb))+row('মোট দেরির জরিমানা','Late Fines Paid',am(sum(ln,'f')))+row('মোট মোবাইল ব্যাংক চার্জ','Mobile Banking Charges',am(sum(ln,'c')))+'<div class="sgn"><span>ক্যাশিয়ার<i>Cashier</i></span><span>সভাপতি<i>President</i></span></div></div>'));
+  var RC2=['#0b5a3d'],rn=0;
   var ru=function(t,e){var c=RC2[rn%RC2.length];rn++;return '<div class="ru"><em style="background:'+c+'">'+bn(rn)+'</em><p>'+t+'<i>'+e+'</i></p></div>'};
   P.push(pg('in',hd('পাসবই ও সঞ্চয়ের নিয়ম','Passbook &amp; Savings Rules')+'<div class="bd">'
    +ru('পাসবই সবসময় সঙ্গে রাখুন। প্রতিবার জমা বা কিস্তি দেওয়ার সময় সঙ্গে আনুন।','Bring this passbook for every deposit or installment.')
@@ -3384,10 +3395,8 @@ function buildPass(m){
    +ru('সমিতির সিদ্ধান্ত ও আচরণবিধি মানা, গোপনীয় তথ্য গোপন রাখা এবং সমিতির সম্মান রক্ষা করা প্রত্যেক সদস্যের দায়িত্ব।','Every member must follow decisions, keep matters confidential and protect the samity’s name.')
    +ru('বছর শেষে লাভ বা ক্ষতি সক্রিয় সদস্যদের মধ্যে সঞ্চয়ের অনুপাতে বণ্টন করা হবে।','Yearly profit or loss is shared among active members in proportion to savings.')
    +'</div>'));
-  var phb=okPhoto(m.photo)?'<img src="'+m.photo+'" alt="">':'<span>ছবি<br>Photo</span>';
-  P.push(pg('in',hd('সদস্যের তথ্য','Member Information')+'<div class="bd"><div class="ph">'+phb+'</div><div class="rs">'+row('সদস্য আইডি','Member ID',no)+row('নাম','Name',m.name)+row('পিতার নাম','Father',m.father)+row('মাতার নাম','Mother',m.mother)+'</div><div style="clear:both"></div>'+row('মোবাইল','Mobile',m.phone)+row('NID / জন্মনিবন্ধন','NID / Birth Reg.',m.nid)+row('রক্তের গ্রুপ','Blood Group',m.blood)+row('ঠিকানা','Address',window.ekTidyAddr?ekTidyAddr(m.addr):m.addr)+row('যোগদান','Joined',m.joined?dateLabel(m.joined):'')+row('নমিনি','Nominee',[m.nomName,m.nomRel].filter(Boolean).join(' · '))+'<div class="sgn"><span>ক্যাশিয়ার<i>Cashier</i></span><span>সভাপতি<i>President</i></span></div></div>'));
   P.push(led(m.founder?'প্রতিষ্ঠাতা জমা হিসাব':'সঞ্চয় হিসাব',m.founder?'Founder Deposit Ledger':'Savings Ledger',sv,['জমা<i>Deposit</i>','উত্তোলন<i>Withdraw</i>','জের<i>Balance</i>'],3));
-  if(!m.founder||ln.length)P.push(led('ঋণ হিসাব','Loan Ledger',ln,['ঋণ<i>Loan</i>','আদায়<i>Repaid</i>','বাকি<i>Due</i>'],1));
+  if(!m.founder||ln.length)P.push(led('ঋণ হিসাব','Loan Ledger',ln,['ঋণ<i>Loan</i>','আদায়<i>Repaid</i>','বাকি<i>Due</i>'],1,true));
   var cnt=P.join('').split('<section').length-1+1;
   while(cnt%4){var ls='';for(var q=0;q<20;q++)ls+='<div class="nl"></div>';P.push(pg('in',hd('নোট','Notes')+'<div class="bd">'+ls+'</div>'));cnt++}
   P.push(pg('cv bk','<div class="rb"></div><div class="cvi">'+logo+'<div class="on">'+esc(o.n)+'</div><div class="oe">UNITY IS OUR STRENGTH</div><div class="dv"></div><div class="pl"><div><b>সততা</b><i>Honesty</i></div><div><b>স্বচ্ছতা</b><i>Transparency</i></div><div><b>একতা</b><i>Unity</i></div></div><div class="ad">'+(o.a?esc(o.a)+'<br>':'')+(o.p?'📞 '+esc(o.p)+'<br>':'')+(o.r?'নিবন্ধন নং: '+esc(o.r):'')+'</div><div class="tg">একতাই আমাদের শক্তি</div></div>',false));
@@ -3399,7 +3408,7 @@ function buildPass(m){
   +'.pt{font-size:15pt;font-weight:700}.pe{font-size:8pt;letter-spacing:.3em;opacity:.85}.idb{margin-top:5mm;padding:3.2mm 5mm;border-radius:3mm;background:rgba(255,255,255,.1);border:.25mm solid rgba(227,184,75,.6);width:100%}.idb small{display:block;font-size:6.8pt;opacity:.8}.idb b{display:block;font:700 15pt/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.07em;color:#F3C969}.idb span{font-size:9pt}.cd{margin-top:4mm;font-size:7.5pt;letter-spacing:.3em;color:#F3C969}.tg{margin-top:3mm;font-size:10pt;font-weight:600}.ad{font-size:8pt;line-height:1.8;opacity:.9}'
   +'.hd{background:#0b5a3d;color:#fff;padding:3.4mm 6mm 2.4mm;display:flex;justify-content:space-between;align-items:center}.hd b{display:block;font-size:10.5pt;line-height:1.2}.hd i{font-size:6.4pt;opacity:.8;letter-spacing:.08em}.hd span{font:700 7.6pt ui-monospace,Menlo,monospace;color:#F3C969}.who{padding:1.4mm 6mm;font-size:8pt;font-weight:600;background:#cfe6da;color:#064632}.bd{padding:3mm 6mm}'
   +'.ft{position:absolute;left:0;right:0;bottom:0;height:7mm;display:flex;justify-content:space-between;align-items:center;padding:0 6mm;font-size:6pt;color:#58675F;border-top:.2mm solid #9fd0b9}'
-  +'.lt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt}.lt th{background:#cfe6da;color:#064632;border:.2mm solid #9fd0b9;padding:.8mm .6mm;font-size:6.6pt;line-height:1.2}.lt th i{font-size:5.4pt;font-weight:500;opacity:.75}.lt td{border:.2mm solid #9fd0b9;height:6.55mm;padding:0 1mm;white-space:nowrap;overflow:hidden}.lt td.l{text-align:left;font-size:6.6pt}.lt td.n{text-align:right}.lt tr:nth-child(even) td{background:#f6f9f7}.lt th:nth-child(1){width:14mm}.lt th:nth-child(3),.lt th:nth-child(4){width:14mm}.lt th:nth-child(5){width:15mm}.lt th:nth-child(6){width:11mm}'
+  +'.lt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt}.lt th{background:#cfe6da;color:#064632;border:.2mm solid #9fd0b9;padding:.8mm .6mm;font-size:6.6pt;line-height:1.2}.lt th i{font-size:5.4pt;font-weight:500;opacity:.75}.lt td{border:.2mm solid #9fd0b9;height:6.55mm;padding:0 1mm;white-space:nowrap;overflow:hidden}.lt td.l{text-align:left;font-size:6.6pt}.lt td.n{text-align:right}.lt tr:nth-child(even) td{background:#f6f9f7}.lt th:nth-child(1){width:14mm}.lt th:nth-child(3),.lt th:nth-child(4){width:14mm}.lt th:nth-child(5){width:15mm}.lt th:nth-child(6){width:11mm}.tot{margin-top:1.6mm;font-size:6.2pt;color:#064632;text-align:right;font-weight:600}.tc{display:flex;justify-content:space-between;align-items:center;border-bottom:.2mm dotted #9fd0b9;padding:2.4mm 0}.tc span{font-size:8.6pt;font-weight:600}.tc i{font-size:6pt;opacity:.7;font-weight:400}.tc b{font-size:9pt;color:#0b5a3d}.lt.x th{font-size:5.6pt}.lt.x td{padding:0 .6mm;font-size:6.2pt}.lt.x th:nth-child(1){width:11mm}.lt.x th:nth-child(3),.lt.x th:nth-child(4){width:11mm}.lt.x th:nth-child(5),.lt.x th:nth-child(6){width:9mm}.lt.x th:nth-child(7){width:12mm}.lt.x th:nth-child(8){width:9mm}'
   +'.r{display:flex;justify-content:space-between;align-items:center;gap:3mm;padding:1.3mm 2.4mm;margin-bottom:1.3mm;background:#f6f9f7;border-left:1.2mm solid #0b5a3d;border-radius:0 1.2mm 1.2mm 0;font-size:7.6pt}.r span{color:#58675F;line-height:1.15}.r span i{font-size:5.6pt;opacity:.75}.r b{text-align:right;overflow-wrap:anywhere}.rs{margin-right:27mm}.ph{float:right;width:24mm;height:30mm;border:.3mm solid #9fd0b9;border-radius:1.5mm;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:6.5pt;color:#58675F;text-align:center;margin-left:2mm}.ph img{width:100%;height:100%;object-fit:cover}'
   +'.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6mm;margin-top:2.4mm}.sm div{background:#0b5a3d;color:#fff;border-radius:1.6mm;padding:1.6mm;text-align:center}.sm small{display:block;font-size:5.6pt;opacity:.8}.sm b{font-size:8.4pt;color:#F3C969}.sgn{display:flex;gap:8mm;margin-top:11mm}.sgn span{flex:1;text-align:center;border-top:.25mm solid #14231E;padding-top:.8mm;font-size:7pt}.sgn i{font-size:5.6pt;opacity:.7}'
   +'.rl ol{margin:0;padding-left:5mm;font-size:8pt;line-height:1.5}.rl li{margin-bottom:2.6mm}.rl li i{font-size:6.6pt;color:#58675F}.nl{height:6.2mm;border-bottom:.2mm dotted #9fd0b9}';
@@ -4088,7 +4097,7 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='dv-pr
   }
   function openD(){build();dr.hidden=false;document.body.classList.add('dr-lock');$('#menu-btn').setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dr.classList.add('open');var x=dr.querySelector('.dr-x');if(x)x.focus()})})}
   function closeD(){var was=dr.classList.contains('open');dr.classList.remove('open');document.body.classList.remove('dr-lock');$('#menu-btn').setAttribute('aria-expanded','false');if(was){try{$('#menu-btn').focus()}catch(e){}}setTimeout(function(){if(!dr.classList.contains('open'))dr.hidden=true},260)}
-  window.__rolesOpen=function(){
+  window.__rolesOpen=function(){if(window.__bylaws)return window.__bylaws(2);
   var r=function(ic,nm,like,items,op){return '<details class="hg"'+(op?' open':'')+'><summary><span class="hg-ic">'+ic+'</span><span>'+nm+'<span class="hg-tag">'+like+'</span></span></summary><div class="hg-b"><ul style="margin:0;padding-left:20px;line-height:1.7">'+items.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div></details>'};
   openModal('<div class="hg-hero"><h2>🏅 পদ ও দায়িত্ব</h2><div>উপর থেকে নিচে ধাপ। বিশ্বের ব্যাংক, সমবায় ও ক্ষুদ্রঋণ প্রতিষ্ঠানের চালু নিয়ম মেনে সাজানো</div></div>'
   +'<div class="hg-h">⚖️ তিনটি মূল নিয়ম</div>'
@@ -4103,7 +4112,52 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='dv-pr
   +r('👥','সদস্য','সমতুল্য: গ্রাহক সদস্য',['নিজের সঞ্চয়, ঋণ, কিস্তি ও পাসবই দেখেন','নির্ধারিত মাধ্যমে পেমেন্ট জমা দেন','নিয়ম ও সিদ্ধান্ত মানেন, তথ্য বদলালে জানান','অ্যাপে: শুধু নিজের তথ্য দেখতে পারেন'])
   +'<div class="hg-foot">পদ দেওয়া বা বদলানো: ম্যানেজমেন্ট → ব্যবহারকারী → নামের পাশে ⋯ (শুধু ডিরেক্টর)</div><div class="btns"><button class="btn" data-act="close-modal">বুঝেছি, বন্ধ করুন</button></div>')
 };
-  function help(){
+
+  function bylaws(ch){
+    if(!document.getElementById('bkcss')){var st=document.createElement('style');st.id='bkcss';st.textContent='.bk{font-size:.95rem;line-height:1.75;color:var(--ink)}.bk-t{text-align:center;padding:6px 0 14px;border-bottom:2px solid var(--accent);margin-bottom:14px}.bk-t small{display:block;letter-spacing:.2em;color:var(--muted);font-size:.7rem}.bk-t h2{margin:6px 0 2px;font-size:1.35rem;color:var(--ink)}.bk-t div{color:var(--muted);font-size:.82rem}.bk-toc{border:1px solid var(--line,#d5ddd8);border-radius:10px;padding:4px 12px;margin-bottom:6px}.bk-toc button{display:flex;width:100%;justify-content:space-between;gap:10px;background:none;border:0;border-bottom:1px dotted var(--line,#c9d3cd);padding:9px 0;font:inherit;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}.bk-toc button:last-child{border-bottom:0}.bk-toc span{color:var(--accent);font-weight:700}.bk-c{margin-top:22px;padding-top:6px}.bk-n{font-size:.72rem;letter-spacing:.14em;color:var(--accent);font-weight:700}.bk-h{font-size:1.12rem;font-weight:700;margin:2px 0 4px;padding-bottom:6px;border-bottom:1px solid var(--line,#d5ddd8)}.bk-p{color:var(--muted);font-size:.86rem;margin:6px 0 8px}.bk-cl{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#e6ebe8)}.bk-cl>b{flex:none;min-width:2.6em;color:var(--accent)}.bk-cl strong{display:block}.bk-cl ul,.bk-st{margin:4px 0 0;padding-left:1.2em}.bk-r{border:1px solid var(--line,#d5ddd8);border-radius:10px;padding:10px 12px;margin:10px 0}.bk-r h4{margin:0;font-size:1rem}.bk-r em{display:block;font-style:normal;color:var(--muted);font-size:.8rem;margin-bottom:4px}.bk-r ul{margin:4px 0;padding-left:1.2em}.bk-r p{margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line,#d5ddd8);font-size:.86rem;color:var(--muted)}.bk-tb{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}.bk-tb th{background:var(--surface2);text-align:left;padding:7px 8px;border:1px solid var(--line,#d5ddd8)}.bk-tb td{padding:7px 8px;border:1px solid var(--line,#d5ddd8);vertical-align:top}.bk-pr{margin:12px 0 0}.bk-pr h4{margin:0 0 2px;font-size:.98rem}.bk-ft{margin-top:22px;padding-top:10px;border-top:2px solid var(--accent);text-align:center;color:var(--muted);font-size:.82rem}';document.head.appendChild(st)}
+    var D=['','১','২','৩','৪','৫','৬'];
+    var H=function(n,t,p){return '<section class="bk-c" id="bk'+n+'"><div class="bk-n">অধ্যায় '+D[n]+'</div><div class="bk-h">'+t+'</div>'+(p?'<div class="bk-p">'+p+'</div>':'')};
+    var cl=function(no,t,x){return '<div class="bk-cl"><b>'+no+'</b><div><strong>'+t+'</strong>'+x+'</div></div>'};
+    var ul=function(a){return '<ul>'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'};
+    var rc=function(t,e,a,ap){return '<div class="bk-r"><h4>'+t+'</h4><em>'+e+'</em>'+ul(a)+'<p><b>অ্যাপে:</b> '+ap+'</p></div>'};
+    var pr=function(t,a){return '<div class="bk-pr"><h4>'+t+'</h4><ol class="bk-st">'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol></div>'};
+    var tb=function(h,rows){return '<table class="bk-tb"><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr>'}).join('')+'</table>'};
+    var toc=['মূল নীতি','পদ ও দায়িত্ব','অনুমোদনের ধাপ','কাজের পদ্ধতি','পাতার পরিচিতি','নিরাপত্তা ও সহায়তা'];
+    var html='<div class="bk"><div class="bk-t"><small>বিধিমালা ও নির্দেশিকা</small><h2>পরিচালনা বিধি ও ব্যবহার নির্দেশিকা</h2><div>একতাই আমাদের শক্তি · সমিতির সদস্য ও কর্মকর্তাদের জন্য</div></div>'
+    +'<div class="bk-toc">'+toc.map(function(t,i){return '<button type="button" onclick="var e=document.getElementById(\'bk'+(i+1)+'\');if(e)e.scrollIntoView({behavior:\'smooth\'})"><span>অধ্যায় '+D[i+1]+'</span><b style="flex:1;margin-left:10px">'+t+'</b></button>'}).join('')+'</div>'
+    +H(1,'মূল নীতি','এই তিনটি নিয়ম সমিতির সব কাজের ভিত্তি। প্রচলিত ব্যাংক, সমবায় ও ক্ষুদ্রঋণ প্রতিষ্ঠানের রীতি অনুসরণে সাজানো।')
+    +cl('১.১','দুই চোখের নিয়ম (Maker–Checker)','যিনি কাজ জমা দেন, তিনি নিজে অনুমোদন দেন না। অন্য একজন যাচাই করে অনুমোদন দেন। জমা নেওয়া, হিসাব লেখা ও অনুমোদন আলাদা ব্যক্তির হাতে থাকে। এতে ভুল ও জালিয়াতি দুটোই কমে।')
+    +cl('১.২','অনুমোদনের সীমা (Limit of Approval)','কোন কাজ কে অনুমোদন দিতে পারবেন তা আগে থেকে নির্ধারিত। সীমার বেশি বা অস্বাভাবিক কাজ (মোছা, নিয়ম বদল, ৫০,০০০ টাকা বা তার বেশি ঋণ ও উত্তোলন) উপরের ধাপে যায়।')
+    +cl('১.৩','সব কাজের রেকর্ড (Audit Trail)','কে কী জমা দিল, কে কখন অনুমোদন করল, সব কার্যকলাপ লগে থাকে। রেকর্ড মোছা যায় না।')+'</section>'
+    +H(2,'পদ ও দায়িত্ব','পদের ধাপ উপর থেকে নিচে।')
+    +rc('ডিরেক্টর','সমতুল্য: পরিচালনা পর্ষদ / চেয়ারম্যান',['সমিতির নীতি, নিয়মাবলি ও অনুমোদনের সীমা ঠিক করেন; সামগ্রিক ঝুঁকির চূড়ান্ত দায় তাঁর','GM, ম্যানেজার ও অফিসারদের পদ দেন বা বদলান','বিশেষ কাজের শেষ ধাপের অনুমোদন দেন; ইচ্ছা করলে যেকোনো ধাপ থেকে অনুমোদন দিতে পারেন','বার্ষিক মুনাফা বণ্টন, ব্যাকআপ, পুনরুদ্ধার ও উত্তরাধিকার প্রস্তুতির তদারকি করেন'],'সব দেখতে ও করতে পারেন; সবার পদ বদলাতে পারেন')
+    +rc('GM (জেনারেল ম্যানেজার)','সমতুল্য: সিইও / ব্যবস্থাপনা পরিচালক',['ডিরেক্টরের নীতি অনুযায়ী পুরো সমিতি প্রতিদিন চালান','ম্যানেজার ও অফিসারদের কাজ তদারকি করেন এবং ডিরেক্টরকে প্রতিবেদন দেন','বিশেষ কাজের দ্বিতীয় ধাপের অনুমোদন দেন, তারপর তা ডিরেক্টরের কাছে যায়','সাধারণ কাজে নিজে নামেন না; ম্যানেজারই চূড়ান্ত অনুমোদন দেন'],'সব দেখতে ও করতে পারেন')
+    +rc('ম্যানেজার','সমতুল্য: ব্রাঞ্চ ম্যানেজার',['দৈনন্দিন হিসাব, আদায় ও অফিসারদের কাজ তদারকি করেন','সাধারণ কাজের (জমা, কিস্তি, সদস্য যোগ, এডিট) চূড়ান্ত অনুমোদন দেন','বিশেষ কাজের প্রথম ধাপের অনুমোদন দেন, তারপর তা GM-এর কাছে যায়','ঋণের আবেদন যাচাই করে সুপারিশ করেন; সদস্যের NID ও কাগজপত্র মিলিয়ে দেখেন'],'সব দেখতে ও করতে পারেন; নিজের বিশেষ কাজে GM ও ডিরেক্টরের অনুমোদন লাগে')
+    +rc('এক্সিকিউটিভ অফিসার','সমতুল্য: লোন অফিসার / ফিল্ড অফিসার / ক্যাশিয়ার',['সদস্যদের সঙ্গে সরাসরি কাজ করেন: জমা ও কিস্তি আদায়, রসিদ প্রদান, নতুন সদস্য ও লেনদেন লেখা','বকেয়া সদস্যদের তাগাদা দেন','সঞ্চয় ও ঋণের নিয়ম মেনে কাজ করেন','নিজে কিছু অনুমোদন দিতে পারেন না; প্রতিটি কাজ ম্যানেজারের অনুমোদনের অপেক্ষায় থাকে'],'সব দেখতে ও কাজ জমা দিতে পারেন')
+    +rc('সদস্য','সমতুল্য: গ্রাহক সদস্য',['নিজের সঞ্চয়, ঋণ, কিস্তি ও পাসবই দেখেন','নির্ধারিত মাধ্যমে পেমেন্ট জমা দেন','নিয়ম ও সিদ্ধান্ত মানেন; তথ্য বদলালে জানান'],'শুধু নিজের তথ্য দেখতে পারেন')+'</section>'
+    +H(3,'অনুমোদনের ধাপ')
+    +tb(['কাজের ধরন','ধাপ','চূড়ান্ত অনুমোদন'],[['সাধারণ কাজ (জমা, কিস্তি, সদস্য যোগ, এডিট)','এক্সিকিউটিভ অফিসার → ম্যানেজার','ম্যানেজার'],['বিশেষ কাজ (মোছা, নিয়ম বদল, ৫০,০০০ টাকা বা তার বেশি ঋণ ও উত্তোলন)','ম্যানেজার → GM → ডিরেক্টর','ডিরেক্টর']])
+    +'<div class="bk-p">পদ দেওয়া বা বদলানো: ম্যানেজমেন্ট → ব্যবহারকারী → নামের পাশে ⋯ (শুধু ডিরেক্টর)।</div></section>'
+    +H(4,'কাজের পদ্ধতি','প্রতিটি কাজ ধাপে ধাপে।')
+    +pr('জমা নেওয়া',['লেনদেন পাতায় গিয়ে নতুন লেনদেন চাপুন','ধরন “জমা” বেছে সদস্য ও টাকা লিখুন','সংরক্ষণ চাপুন; রসিদ লাগলে নথিপত্র থেকে নিন'])
+    +pr('ঋণ দেওয়া',['ঋণ পাতা বা সদস্যের হিসাব খুলে “ঋণ দিন” চাপুন','টাকা, মেয়াদ ও গ্যারান্টার নির্ধারণ করুন','নথিপত্র থেকে চুক্তিপত্র ও মঞ্জুরি পত্র নিন'])
+    +pr('নতুন সদস্য যোগ',['সদস্য পাতায় “নতুন সদস্য” চাপুন','নাম, মোবাইল, মাসিক কিস্তি ও যোগদানের তারিখ দিন','NID স্ক্যান করে নমিনির তথ্য দিয়ে সংরক্ষণ করুন'])
+    +pr('বকেয়া আদায়',['বকেয়া পাতা খুলুন','নামের পাশের কল বা বার্তা বোতামে তাগাদা দিন','প্রয়োজনে নথিপত্র থেকে বকেয়া নোটিশ নিন'])
+    +pr('বছর শেষে মুনাফা বণ্টন',['মুনাফা বণ্টন পাতা খুলুন','বছর বাছুন; প্রত্যেকের অংশ স্বয়ংক্রিয়ভাবে হিসাব হবে'])
+    +pr('সদস্য বা প্রতিষ্ঠাতার মৃত্যু (শুধু ডিরেক্টর)',['প্রোফাইল খুলে “মৃত্যু নিবন্ধন” চাপুন','প্রতিষ্ঠাতা হলে ঠিক করুন: স্ত্রী বা সন্তান চালিয়ে যাবেন, না হিসাব নিষ্পত্তি','নথিপত্র থেকে “নিষ্পত্তি প্রতিবেদন” বা “উত্তরাধিকার চুক্তি” নিয়ে স্বাক্ষর করান'])+'</section>'
+    +H(5,'পাতার পরিচিতি')
+    +tb(['পাতা','কাজ'],[['ড্যাশবোর্ড','মোট তহবিল ও সারাংশ'],['লেনদেন','সব জমা-খরচ, খুঁজে দেখা'],['মাসিক কিস্তি','কে দিয়েছে, কার বাকি'],['বকেয়া','কল, হোয়াটসঅ্যাপ ও এসএমএসে তাগাদা'],['ঋণ','ঋণ, কিস্তি, পরিশোধ'],['সদস্য ও প্রতিষ্ঠাতা','তথ্য, খতিয়ান, আইডি কার্ড'],['মুনাফা','বছর শেষে লাভের ভাগ'],['রিপোর্ট','হিসাব; Excel ও CSV'],['নথিপত্র','রসিদ, ফরম, সনদ, চুক্তি'],['অনুমোদন','অফিসারের জমা দেওয়া কাজ যাচাই'],['নিয়মাবলি','সমিতির নিয়ম'],['কার্যকলাপ','কে কী বদলেছে']])+'</section>'
+    +H(6,'নিরাপত্তা ও সহায়তা')
+    +cl('৬.১','ব্যাকআপ (শুধু ডিরেক্টর)','মেনু → ব্যাকআপ ও নিরাপত্তা → ব্যাকআপ ডাউনলোড। মাসে অন্তত একবার নিন এবং ফাইল দুই জায়গায় রাখুন।')
+    +cl('৬.২','ঠিকানা মিলিয়ে দেখা (শুধু ডিরেক্টর)','মেনু → ব্যাকআপ ও নিরাপত্তা → ঠিকানা মিলিয়ে দেখুন। ভুল পেলে “প্রয়োগ করুন” বা “এডিট” চাপুন।')
+    +cl('৬.৩','ভাষা, রঙ, ফন্ট ও ভয়েস','মেনু → অ্যাপ ও পছন্দ থেকে বেছে নিন।')
+    +cl('৬.৪','কিছু কাজ না করলে','ইন্টারনেট দেখুন; মেনু → অ্যাপ রিফ্রেশ চাপুন; তবুও না হলে ম্যানেজারকে জানান। হস্তান্তর নির্দেশিকা মেনুতেই আছে।')+'</section>'
+    +'<div class="bk-ft">একতাই আমাদের শক্তি</div></div><div class="btns"><button class="btn" data-act="close-modal">বন্ধ করুন</button></div>';
+    openModal(html);
+    if(ch)setTimeout(function(){var e=document.getElementById('bk'+ch);if(e)e.scrollIntoView()},120);
+  }
+  window.__bylaws=bylaws;
+  function help(){return bylaws();
     if(!document.getElementById('hgcss')){var st=document.createElement('style');st.id='hgcss';st.textContent='.hg-hero{background:linear-gradient(135deg,var(--accent),var(--in));color:var(--accent-ink);border-radius:18px;padding:16px 16px 14px;margin:0 0 14px}.hg-hero h2{margin:0 0 4px;color:inherit;font-size:1.25rem}.hg-hero div{opacity:.92;font-size:.9rem}.hg-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}.hg-steps div{background:var(--accent-soft);color:var(--ink);border-radius:14px;padding:10px 4px;text-align:center;font-size:.8rem;font-weight:600;line-height:1.35}.hg-steps b{display:block;font-size:1.5rem}.hg-h{font-weight:700;font-size:1rem;margin:16px 2px 8px}.hg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hg-tabs div{background:var(--surface2);border-radius:12px;padding:9px 10px;font-size:.82rem;line-height:1.4;color:var(--muted)}.hg-tabs b{display:block;color:var(--ink);font-size:.9rem}details.hg{background:var(--surface2);border-radius:14px;margin:0 0 8px;overflow:hidden}details.hg>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:700;display:flex;align-items:center;gap:10px}details.hg>summary::-webkit-details-marker{display:none}details.hg>summary:after{content:"＋";margin-left:auto;color:var(--muted);font-weight:400}details.hg[open]>summary:after{content:"－"}.hg-ic{width:34px;height:34px;border-radius:11px;background:var(--surface);display:grid;place-items:center;font-size:1.2rem;flex:none}.hg-b{padding:0 14px 12px;font-size:.92rem;line-height:1.7}.hg-b ol{margin:4px 0 0;padding-left:20px}.hg-tag{font-size:.68rem;background:var(--warn-soft);color:var(--warn);border-radius:99px;padding:1px 8px;margin-left:6px;font-weight:600}.hg-foot{text-align:center;color:var(--muted);font-size:.82rem;margin-top:10px}';document.head.appendChild(st)}
     var s=function(ic,ti,steps,tag){return '<details class="hg"><summary><span class="hg-ic">'+ic+'</span><span>'+ti+(tag?'<span class="hg-tag">'+tag+'</span>':'')+'</span></summary><div class="hg-b"><ol>'+steps.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol></div></details>'};
     var tb=function(a,b){return '<div><b>'+a+'</b>'+b+'</div>'};
