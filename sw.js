@@ -1,6 +1,6 @@
-/* একতাই আমাদের শক্তি — service worker v4
+/* একতাই আমাদের শক্তি — service worker v10
    Firebase/Google লগইনের পথ আটকায় না; পাতা আগে নেটওয়ার্ক থেকে, না পেলে ক্যাশ থেকে। সাবফোল্ডারেও চলে। */
-var V='ek-v4',IDX=self.registration.scope+'index.html';
+var V='ek-v10',IDX=self.registration.scope+'index.html';
 self.addEventListener('install',function(){self.skipWaiting()});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){
