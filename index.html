@@ -2602,7 +2602,7 @@ function proCss0(land){return '*{box-sizing:border-box;-webkit-print-color-adjus
  '.tb{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;background:#0E6B58;color:#fff}.tb button{background:#fff;color:#0E6B58;border:0;border-radius:8px;padding:9px 18px;font:600 14px inherit;font-family:inherit;cursor:pointer}'+
  '.sheet{position:relative;width:'+(land?'297mm':'210mm')+';min-height:'+(land?'210mm':'297mm')+';margin:14px auto;background:#fff;padding:12mm 13mm 16mm;box-shadow:0 4px 24px rgba(0,0,0,.25);overflow:hidden}'+
  '.frame{position:absolute;inset:5mm;border:1.2px solid #0E6B58;pointer-events:none}.frame:after{content:"";position:absolute;inset:1.4mm;border:.4px solid #C9A227}'+
- '.wm{position:fixed;left:50%;top:50%;width:'+(land?'120mm':'135mm')+';height:'+(land?'120mm':'135mm')+';margin:'+(land?'-60mm 0 0 -60mm':'-67mm 0 0 -67mm')+';opacity:.09;z-index:0;pointer-events:none;object-fit:cover;border-radius:50%}'+
+ '.wm{position:absolute;left:50%;top:50%;width:'+(land?'120mm':'135mm')+';height:'+(land?'120mm':'135mm')+';margin:'+(land?'-60mm 0 0 -60mm':'-67mm 0 0 -67mm')+';opacity:.09;z-index:0;pointer-events:none;object-fit:cover;border-radius:50%}'+
  '.sheet>*:not(.wm):not(.frame){position:relative;z-index:1}'+
  '.lh{position:relative;display:flex;align-items:center;justify-content:center;min-height:30mm;padding:4mm 30mm;margin-bottom:3mm;border:1px solid #BCD9CB;border-bottom:3px double #0E6B58;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#F3FAF6 0%,#DDEFE5 100%)}.lh img{position:absolute;left:5mm;top:50%;margin-top:-11mm;width:22mm;height:22mm;object-fit:contain}'+
  '.lh .nm{width:100%;text-align:center}.lh .nm b{display:block;font-size:34px;line-height:1.2;color:#0A5444;font-weight:700;letter-spacing:.3px;text-shadow:0 1px 0 #fff}.lh .nm span{display:block;font-size:12.5px;color:#2f4a40;font-weight:500;margin-top:1px}.lh .sp{display:none}'+
@@ -2624,7 +2624,7 @@ function proCss0(land){return '*{box-sizing:border-box;-webkit-print-color-adjus
  '.tile{text-align:center;border-top:3px solid #C9A227}.tile.main{background:#DCEDE4!important;color:#0A5444!important;border-color:#DCEDE4!important;border-top:3px solid #0E6B58!important}.tile.main b{color:#0A5444}.frame{border-color:#0E6B58;border-width:1px}.frame:after{border-color:#C9A227}'+
  '.pgno:after{content:"পাতা " counter(page)}'+
  '@page{size:A4'+(land?' landscape':'')+';margin:9mm 8mm 12mm;@bottom-center{content:counter(page) " / " counter(pages);font:10px "Hind Siliguri",sans-serif;color:#58675F}}'+
- '@media print{html,body{background:#fff}.tb{display:none}.sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:3mm 4mm 6mm;overflow:visible}.frame{display:none}}'}
+ '@media print{html,body{background:#fff}.tb{display:none}.sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:3mm 4mm 6mm;overflow:visible}.frame{display:none}.wm{position:fixed}}'}
 function proCss(land){var c=proThemeCss(proCss0(land));if(THS.rb>=0&&IDC_TH[THS.rb])c+=rbCss(IDC_TH[THS.rb]);return c}
 
 function rbCss(t){var RG='#ff2d55,#ff9500,#ffe600,#30d158,#00c7ff,#3a5bff,#9b2cff,#ff2bd6',GD='linear-gradient(135deg,#f5df60,#ebb12d 30%,#b8841a 55%,#f5df60 80%,#ebb12d)',D1=t[1],D2=t[2];
