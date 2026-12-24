@@ -4132,7 +4132,6 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='dv-pr
   dr.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.fold){try{sessionStorage.setItem('drf_'+d.dataset.fold,d.open?'1':'0')}catch(x){}}},true);
   function sec(t){return '<div class="dr-sec">'+t+'</div>'}
   
-  window.addEventListener('hashchange',function(){if(dr.classList.contains('open'))closeD()});
   function build(){
     var W=S.canWrite,O=S.owner,K=S.cashier,L=S.lvl||0,D=!!downloads,pc=0,od={mem:[],loans:[]};var nt=function(t){return '<div style="font-size:.78rem;line-height:1.5;opacity:.75;padding:2px 14px 8px">'+t+'</div>'};
     try{pc=pendCount()}catch(e){}try{if(C)od=ovdData()}catch(e){}
@@ -4181,6 +4180,12 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='dv-pr
   }
   function openD(){build();dr.hidden=false;document.body.classList.add('dr-lock');$('#menu-btn').setAttribute('aria-expanded','true');requestAnimationFrame(function(){requestAnimationFrame(function(){dr.classList.add('open');var x=dr.querySelector('.dr-x');if(x)x.focus()})})}
   function closeD(){var was=dr.classList.contains('open');dr.classList.remove('open');document.body.classList.remove('dr-lock');$('#menu-btn').setAttribute('aria-expanded','false');if(was){try{$('#menu-btn').focus()}catch(e){}}setTimeout(function(){if(!dr.classList.contains('open'))dr.hidden=true},260)}
+  /* মেনু থেকে ঢোকা মনে রাখা, যাতে ব্যাকে মেনুতে ফেরা যায় */
+  window.__ekMenu={ctx:null,
+    remember:function(){var p=dr.querySelector('.dr-pan'),c={from:this.pre||S.tab,y:p?p.scrollTop:0,to:null,layer:false};this.ctx=c;
+      setTimeout(function(){var m=document.getElementById('modal');c.to=S.tab;c.layer=!!((m&&!m.hidden)||(window.__ekTop&&window.__ekTop()))},120)},
+    reopen:function(c){openD();var p=dr.querySelector('.dr-pan');if(p)p.scrollTop=c.y}};
+  document.addEventListener('click',function(){window.__ekMenu.pre=S.tab},true);
   window.__rolesOpen=function(){if(window.__bylaws)return window.__bylaws(2);
   var r=function(ic,nm,like,items,op){return '<details class="hg"'+(op?' open':'')+'><summary><span class="hg-ic">'+ic+'</span><span>'+nm+'<span class="hg-tag">'+like+'</span></span></summary><div class="hg-b"><ul style="margin:0;padding-left:20px;line-height:1.7">'+items.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div></details>'};
   openModal('<div class="hg-hero"><h2>🏅 পদ ও দায়িত্ব</h2><div>উপর থেকে নিচে ধাপ। বিশ্বের ব্যাংক, সমবায় ও ক্ষুদ্রঋণ প্রতিষ্ঠানের চালু নিয়ম মেনে সাজানো</div></div>'
@@ -4273,6 +4278,8 @@ document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='dv-pr
     if(!t.closest('#drawer'))return;
     if(t.closest('[data-dr="x"]')){closeD();return}
     var m=t.closest('[data-menu]');
+    var it=t.closest('[data-menu],[data-tab],[data-act]');
+    if(it&&!/^(reload|logout|share|install)$/.test(it.dataset.menu||''))window.__ekMenu.remember();
     if(m){closeD();var mk=m.dataset.menu;
       if(mk==='skin'){var sb=document.getElementById('skin-btn');if(sb)sb.click()}
       else if(mk==='rth'){if(window.__thModal)window.__thModal()}
@@ -4390,7 +4397,15 @@ var m=document.getElementById('modal');if(m&&!m.hidden){m.click();return true}
 return false}
 function prevTab(){var now=tabNow();if(!now)return false;var t;while((t=TH.pop())&&t===now);if(!t&&now!=='dash')t='dash';if(!t)return false;var b=document.querySelector('.tab[data-tab="'+t+'"]');if(!b)return false;going=true;b.click();track();return true}
 function hint(){var d=document.createElement('div');d.setAttribute('role','status');d.textContent='বের হতে আবার ব্যাক চাপুন';d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:100003;background:#14231E;color:#fff;padding:10px 16px;border-radius:99px;white-space:nowrap';document.body.appendChild(d);setTimeout(function(){d.remove();leaving=false;guard()},2000)}
-window.addEventListener('popstate',function(){if(history.state&&history.state.ek)return;track();if(closeTop()||prevTab()){guard();return}leaving=true;hint()});
+window.__ekTop=topLayer;
+function hasLayer(){var d=document.getElementById('drawer'),m=document.getElementById('modal');return !!(topLayer()||(d&&d.classList.contains('open'))||(m&&!m.hidden))}
+function menuBack(){var M=window.__ekMenu;if(!M)return false;var d=document.getElementById('drawer');
+if(d&&d.classList.contains('open')){M.ctx=null;return false}
+var c=M.ctx;if(!c||c.to===null)return false;
+if(c.layer){if(!hasLayer()){M.ctx=null;return false}closeTop();if(!hasLayer()){M.ctx=null;if(tabNow()!==c.from)prevTab();M.reopen(c)}return true}
+if(hasLayer()||tabNow()!==c.to)return false;
+M.ctx=null;if(c.to!==c.from){var b=document.querySelector('.tab[data-tab="'+c.from+'"]');if(b){going=true;b.click();track()}}M.reopen(c);return true}
+window.addEventListener('popstate',function(){if(history.state&&history.state.ek)return;track();if(menuBack()||closeTop()||prevTab()){guard();return}leaving=true;hint()});
 guard();
 })();
 </script>
