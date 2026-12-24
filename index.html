@@ -288,7 +288,6 @@ body{background:radial-gradient(900px 520px at 6% -6%,color-mix(in srgb,var(--ac
 body.dr-lock .mgmt-fab,body:has(#modal:not([hidden])) .mgmt-fab{display:none}
 </style>
 <style id="themes">
-:root[data-skin="plum"]{--bg:#14050E;--surface:#24101B;--surface2:#351A2A;--ink:#F8E9F2;--muted:#C4A3B8;--line:#4A2A3D;--accent:#EC8FD0;--accent-ink:#2A0A1D;--accent-soft:#48203A;--in:#8FD9A8;--in-soft:#16352A;--out:#FF9C8F;--out-soft:#451C22;--warn:#F2B05E;--warn-soft:#41290F;--g2:#E067B7;--g3:#B52F87;--g4:#F2B05E;--overlay:rgba(0,0,0,.65);color-scheme:dark}
 :root[data-skin="royal"]{--bg:#14100A;--surface:#1D1710;--surface2:#261E14;--ink:#F6EBD0;--muted:#B9A67F;--line:#3A2F1D;--accent:#E6B93C;--accent-ink:#1A1203;--accent-soft:#3A2E12;--in:#8FD07A;--in-soft:#1F3319;--out:#FF8A70;--out-soft:#40201A;--warn:#F2C25B;--warn-soft:#3A2E12;--g2:#F5D36B;--g3:#B8791A;--g4:#FF7A59;--overlay:rgba(0,0,0,.65);color-scheme:dark}
 :root[data-skin="ocean"]{--bg:#EAF6FB;--surface:#FFFFFF;--surface2:#DDEEF6;--ink:#0B2A3C;--muted:#4B6B7C;--line:#C5DEEA;--accent:#0B7BB5;--accent-ink:#FFFFFF;--accent-soft:#D3EBF7;--in:#12806A;--in-soft:#D6F2EA;--out:#C2410C;--out-soft:#FBE6DA;--warn:#8F5E06;--warn-soft:#F6EACB;--g2:#1CC1C9;--g3:#7ED6F2;--g4:#5B6CFF;--overlay:rgba(0,0,0,.5)}
 :root[data-skin="sunset"]{--bg:#FFF3EA;--surface:#FFFFFF;--surface2:#FFE6D5;--ink:#3A1C12;--muted:#85594A;--line:#F6D5C0;--accent:#C9431B;--accent-ink:#FFFFFF;--accent-soft:#FFDCCB;--in:#2E8B57;--in-soft:#DDF3E4;--out:#B3261E;--out-soft:#FBE0DD;--warn:#8F5E06;--warn-soft:#F6EACB;--g2:#FF8A3D;--g3:#FFC13B;--g4:#E0407B;--overlay:rgba(0,0,0,.5)}
@@ -4327,7 +4326,7 @@ start();
 
 <script>
 (function(){
-var L=[["auto", "🔄 অটো", "#F2F5F1", "#0E6B58", "#e9b949", "#16211D"], ["light", "☀️ দিন", "#F2F5F1", "#0E6B58", "#2fb592", "#FFFFFF"], ["dark", "🌙 রাত", "#0E1613", "#4FC3A6", "#2fb592", "#16211D"], ["royal", "👑 রাজকীয়", "#14100A", "#E6B93C", "#B8791A", "#1D1710"], ["ocean", "🌊 সমুদ্র", "#EAF6FB", "#0B7BB5", "#7ED6F2", "#FFFFFF"], ["sunset", "🌅 সূর্যাস্ত", "#FFF3EA", "#E2552B", "#FFC13B", "#FFFFFF"], ["plum", "🍇 বেগুনি গোলাপি", "#14050E", "#EC8FD0", "#E067B7", "#24101B"], ["rose", "🌸 গোলাপি", "#FFF0F5", "#D6336C", "#FFC078", "#FFFFFF"], ["neon", "⚡ নিওন", "#0A0716", "#00F0FF", "#FF3DCB", "#130E26"], ["bijoy", "🇧🇩 বিজয়", "#EAF6EC", "#006A4E", "#F42A41", "#FFFFFF"], ["galaxy", "🌌 মহাকাশ", "#070B1F", "#8AA2FF", "#4DD6FF", "#0F1633"], ["coffee", "☕ কফি", "#F6EFE7", "#7B4A2D", "#D9A25F", "#FFFBF6"], ["rainbow", "🌈 রংধনু", "#FFFDF7", "#7C3AED", "#FFC53D", "#FFFFFF"], ["amoled", "⚫ পিচ কালো", "#000000", "#2DD4BF", "#22D3EE", "#0B0B0D"], ["midnight", "🌃 মধ্যরাত", "#0A1224", "#7FB0FF", "#5B8CFF", "#111C36"], ["forest", "🌲 গহীন বন", "#0B1510", "#A3E635", "#4ADE80", "#122019"], ["crimson", "🔴 ক্রিমসন", "#120708", "#F25C54", "#E63946", "#1C0E10"], ["aurora", "🌠 অরোরা", "#071318", "#34E3C0", "#8B5CF6", "#0D1F26"], ["lavender", "💜 ল্যাভেন্ডার", "#F5F2FC", "#6D3FD0", "#C084FC", "#FFFFFF"], ["mint", "🍃 মিন্ট", "#EDFAF5", "#0B7F62", "#14B8A6", "#FFFFFF"], ["sand", "🏜️ মরুবালি", "#F7F1E3", "#A0661B", "#C98A2B", "#FFFDF7"]];
+var L=[["auto", "🔄 অটো", "#F2F5F1", "#0E6B58", "#e9b949", "#16211D"], ["light", "☀️ দিন", "#F2F5F1", "#0E6B58", "#2fb592", "#FFFFFF"], ["dark", "🌙 রাত", "#0E1613", "#4FC3A6", "#2fb592", "#16211D"], ["royal", "👑 রাজকীয়", "#14100A", "#E6B93C", "#B8791A", "#1D1710"], ["ocean", "🌊 সমুদ্র", "#EAF6FB", "#0B7BB5", "#7ED6F2", "#FFFFFF"], ["sunset", "🌅 সূর্যাস্ত", "#FFF3EA", "#E2552B", "#FFC13B", "#FFFFFF"], ["rose", "🌸 গোলাপি", "#FFF0F5", "#D6336C", "#FFC078", "#FFFFFF"], ["neon", "⚡ নিওন", "#0A0716", "#00F0FF", "#FF3DCB", "#130E26"], ["bijoy", "🇧🇩 বিজয়", "#EAF6EC", "#006A4E", "#F42A41", "#FFFFFF"], ["galaxy", "🌌 মহাকাশ", "#070B1F", "#8AA2FF", "#4DD6FF", "#0F1633"], ["coffee", "☕ কফি", "#F6EFE7", "#7B4A2D", "#D9A25F", "#FFFBF6"], ["rainbow", "🌈 রংধনু", "#FFFDF7", "#7C3AED", "#FFC53D", "#FFFFFF"], ["amoled", "⚫ পিচ কালো", "#000000", "#2DD4BF", "#22D3EE", "#0B0B0D"], ["midnight", "🌃 মধ্যরাত", "#0A1224", "#7FB0FF", "#5B8CFF", "#111C36"], ["forest", "🌲 গহীন বন", "#0B1510", "#A3E635", "#4ADE80", "#122019"], ["crimson", "🔴 ক্রিমসন", "#120708", "#F25C54", "#E63946", "#1C0E10"], ["aurora", "🌠 অরোরা", "#071318", "#34E3C0", "#8B5CF6", "#0D1F26"], ["lavender", "💜 ল্যাভেন্ডার", "#F5F2FC", "#6D3FD0", "#C084FC", "#FFFFFF"], ["mint", "🍃 মিন্ট", "#EDFAF5", "#0B7F62", "#14B8A6", "#FFFFFF"], ["sand", "🏜️ মরুবালি", "#F7F1E3", "#A0661B", "#C98A2B", "#FFFDF7"]];
 function cur(){try{return localStorage.getItem('skin')||'auto'}catch(e){return'auto'}}
 function apply(id){var r=document.documentElement;r.removeAttribute('data-skin');r.removeAttribute('data-theme');
  if(id==='light'||id==='dark')r.setAttribute('data-theme',id);else if(id!=='auto')r.setAttribute('data-skin',id);
@@ -4407,23 +4406,4 @@ c.onclick=function(){w.style.display='none'};w.appendChild(f);w.appendChild(c);d
 window.__ekgOpen=open_;var st=document.createElement('style');st.textContent='#drawer .dr-it[data-menu="help"][style*="accent-soft"]{display:none!important}';document.head.appendChild(st);
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-menu="help"]');if(!t)return;e.stopImmediatePropagation();e.preventDefault();var x=document.querySelector('#drawer [data-dr="x"]');if(x)x.click();open_()},true);
 })();</script>
-<style id="dr-plum">
-html #drawer .dr-pan{--surface:#3a1330;--surface2:#ffffff14;--ink:#f8e9f2;--muted:#c4a3b8;--line:#ffffff1f;--accent:#ec8fd0;--accent-soft:#ec8fd026;color-scheme:dark;color:var(--ink);background:linear-gradient(#5b2148,#1b0914);top:10px;bottom:10px;left:10px;width:min(84vw,320px);border-radius:24px;border:1px solid var(--line);gap:6px;overflow-x:hidden;padding-top:14px}
-html #drawer:not(.open) .dr-pan{transform:translateX(-110%)}
-#drawer .dr-pan>*{flex-shrink:0}
-html #drawer .dr-it{background:var(--surface2);color:var(--ink);border-radius:14px;padding:10px 12px;position:relative}
-html #drawer .dr-it[data-menu="help"]{background:linear-gradient(100deg,#f5b4d9,#e067b7)!important;color:#2a0a1d!important}
-html #drawer .dr-it.red{color:#ffb4a8}
-html #drawer .dr-it.on{background:#fff;color:#2a0a1d;font-weight:600}
-html #drawer .dr-pan>.dr-it.on{margin-right:-14px;padding-right:26px;border-radius:18px 0 0 18px}
-#drawer .dr-pan>.dr-it.on::before,#drawer .dr-pan>.dr-it.on::after{content:"";position:absolute;right:0;width:14px;height:14px;pointer-events:none}
-#drawer .dr-pan>.dr-it.on::before{top:-14px;background:radial-gradient(circle at 0 0,transparent 14px,#fff 14.5px)}
-#drawer .dr-pan>.dr-it.on::after{bottom:-14px;background:radial-gradient(circle at 0 100%,transparent 14px,#fff 14.5px)}
-html #drawer .dr-fold{background:var(--surface2);color:var(--ink);border-radius:14px}
-html #drawer .dr-sub{border-left:1px solid #ffffff30}
-html #drawer .dr-sub .dr-it{background:none}
-html #drawer .dr-sub .dr-it.on{background:#fff;color:#2a0a1d}
-html #drawer .dr-bd{background:#f2b05e;color:#2a0a1d}
-html #drawer .dr-foot{background:var(--surface2);border-radius:16px;padding:10px 12px}
-</style>
 </body></html>
